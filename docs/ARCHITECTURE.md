@@ -1,77 +1,77 @@
-# Arquitetura do Network Monitor PHP
+# Network Monitor PHP Architecture
 
-## Contexto da migração
+## Migration context
 
-A versão antiga fica preservada como referência histórica em `py/` e implementava uma aplicação Flask com SQLite, APScheduler, `ping3`, dez workers concorrentes e uma SPA em JavaScript. O agendamento fazia uma varredura de todos os dispositivos a cada 30 segundos e gravava um registro em `status_history` para cada ping, mesmo quando o estado não mudava.
+The legacy version is preserved as historical reference code in `py/` and implemented a Flask application with SQLite, APScheduler, `ping3`, ten concurrent workers, and a JavaScript SPA. Its scheduler scanned all devices every 30 seconds and wrote one `status_history` row for each ping, even when the status did not change.
 
-Na base examinada durante a migração havia 116 dispositivos e 2.046.443 linhas em `status_history`, além de 236 MB de arquivo SQLite. O schema existente tem as tabelas `devices` e `status_history`; a coluna `enabled` já existia. Os índices históricos existentes cobriam IP, categoria e data separadamente, mas as consultas da API buscavam o último histórico repetidamente por dispositivo.
+The expected legacy schema contains the `devices` and `status_history` tables. The public application does not include a copy of that database: the default path points to a local demo database initialized by scripts.
 
-## Decisões de arquitetura
+## Architecture decisions
 
 ```text
-Navegador
-  └── public/assets/index.html (SPA existente, same-origin)
-        └── public/index.php (router e API JSON)
+Browser
+  └── public/assets/index.html (existing SPA, same-origin)
+        └── public/index.php (router and JSON API)
               ├── app/Api.php
-              ├── app/DeviceRepository.php / app/CameraSyncService.php ── PDO SQLite ── py/database/network_monitor.db
-              └── app/Monitor.php (somente CLI, nunca dentro de HTTP)
-                    ├── app/NetworkProbe.php ── processos ping limitados
-                    ├── app/SchedulerControl.php ── estado habilitado/pausado
+              ├── app/DeviceRepository.php / app/CameraSyncService.php ── PDO SQLite ── database/demo/network-monitor.sqlite
+              └── app/Monitor.php (CLI only, never in HTTP)
+                    ├── app/NetworkProbe.php ── bounded ping processes
+                    ├── app/SchedulerControl.php ── enabled/paused state
                     └── app/DeviceRepository.php
-  └── database/demo/network-monitor.sqlite (banco público demonstrativo)
+  └── database/demo/network-monitor.sqlite (public demo database)
 ```
 
-- PHP 8.2+ sem Composer. A leitura opcional de planilhas `.xlsm` usa Python 3 e somente a biblioteca padrão; o monitor HTTP/ping não depende dela.
-- `public/` é o document root. O painel estático está em `public/assets/`; não é carregado de `py/`.
-- O default é `database/demo/network-monitor.sqlite`. `NM_DATABASE_PATH` permite apontar para outra base local explícita.
-- A migração aditiva cria `device_state`, uma linha por dispositivo, e inicializa esse cache a partir do registro histórico de maior `id`. As chamadas HTTP seguintes usam um `LEFT JOIN` pequeno em vez de procurar o último histórico para cada dispositivo.
-- `status_history` legado permanece disponível. Novos registros são gravados somente na primeira observação e em transições de estado; cada ping atualiza o cache de estado e `last_check`.
-- A tela consulta `/api/dashboard` em uma única requisição por atualização. Categorias, estatísticas e lista são derivadas por consultas agrupadas/limitadas; não há consulta por dispositivo.
-- O processo web não executa uma varredura. O monitor CLI pode rodar um ciclo (`once`) ou permanecer em modo supervisionado (`loop`).
+- PHP 8.2+ without Composer. Optional `.xlsm` reading uses the PHP Phar and DOM extensions; it does not start Excel or execute macros. `tools/read_xlsm.py` is a separate utility and is not called by the PHP workflow.
+- `public/` is the document root. The static dashboard is in `public/assets/`; it is not loaded from `py/`.
+- The default is `database/demo/network-monitor.sqlite`. `NM_DATABASE_PATH` can point to another explicitly selected local database.
+- The additive migration creates one `device_state` row per device and initializes the cache from the historical row with the greatest `id`. Subsequent HTTP calls use a small `LEFT JOIN` rather than looking up the latest history row for each device.
+- Legacy `status_history` remains available. New rows are written only for the first observation and status transitions; each ping updates the status cache and `last_check`.
+- The UI requests `/api/dashboard` once per refresh. Categories, statistics, and the device list are derived through grouped/limited queries; there is no per-device query.
+- The web process does not run scans. The CLI monitor can run one cycle (`once`) or remain in a supervised `loop`.
 
-## Ciclo de monitoramento
+## Monitoring cycle
 
 ```text
-Ler enabled=1 uma vez
-  → validar IP e rede autorizada
-  → adquirir lock global do ciclo e lock exclusivo por IP
-  → criar processos ping em grupos de no máximo max_concurrent
-  → repetir uma vez uma tentativa sem resposta antes de classificar o dispositivo como offline
-  → esperar e classificar cada processo com timeout
-  → salvar estado e somente as transições em uma transação SQLite
-  → aplicar retenção diária e verificar relatório diário
-  → liberar locks; aguardar o próximo horário programado (08:00–16:30, a cada 30 min)
+Read enabled=1 once
+  → validate the IP and allowed network
+  → acquire the global cycle lock and an exclusive lock per IP
+  → create ping processes in groups no larger than max_concurrent
+  → retry one unanswered probe before classifying the device as offline
+  → wait for and classify each process with a timeout
+  → save status and transitions only in a SQLite transaction
+  → apply daily retention and check the daily report
+  → release locks; wait for the next scheduled time (08:00–16:30, every 30 min)
 ```
 
-Locks usam `flock`; uma segunda execução não sobrepõe ciclos e um ping manual não duplica o ping do mesmo IP. Um processo de ping não passa por shell e o IP precisa ser um dispositivo habilitado em uma rede permitida.
+Locks use `flock`; a second execution does not overlap cycles, and a manual ping does not duplicate a ping for the same IP. A ping process does not run through a shell, and its IP must belong to an enabled device in an allowed network.
 
-## Banco de dados e compatibilidade
+## Database and compatibility
 
-| Tabela | Responsabilidade |
+| Table | Responsibility |
 |---|---|
-| `devices` | Cadastro, categoria, localização e flag `enabled` existentes |
-| `status_history` | Histórico legado mais eventos de mudança produzidos pela versão PHP |
-| `device_state` | Cache persistente do status atual, resposta e última verificação |
-| `cameras` | Metadados CFTV, únicos por IP e ligados ao inventário monitorado |
-| `camera_sync_history` | Auditoria das sincronizações, inclusive erros e itens removidos da fonte |
+| `devices` | Existing device registration, category, location, and `enabled` flag |
+| `status_history` | Legacy history plus change events produced by the PHP version |
+| `device_state` | Persistent cache for current status, response, and last check |
+| `cameras` | Camera metadata, unique by IP and linked to the monitored inventory |
+| `camera_sync_history` | Sync audit, including errors and items removed from the source |
 
-A tabela nova é criada por `php database/migrate.php` ou na inicialização da API/monitor. A migração não renomeia nem apaga colunas ou linhas. Antes de ativar uma base local existente, faça uma cópia consistente do SQLite e pare o backend Python legado para impedir gravações concorrentes.
+The new table is created by `php database/migrate.php` or during API/monitor startup. Migration does not rename or delete columns or rows. Before pointing `NM_DATABASE_PATH` to an existing local database, create a consistent SQLite backup and ensure no other process is writing to it.
 
-A migração SQLite versão 2 cria as tabelas `cameras` e `camera_sync_history` sem alterar o histórico existente. A importação `.xlsm` lê OOXML em modo somente leitura e não executa macros. Registros existentes são associados por IP; dispositivos novos são inseridos em `devices` com categoria CFTV e passam pelo mesmo `Monitor`/`NetworkProbe`. Itens ausentes na planilha são marcados como não presentes na fonte, nunca excluídos. Cabeçalhos conflitantes ou não reconhecidos cancelam a importação para evitar associações incorretas. Configure o Agendador de Tarefas para chamar `php monitor/sync-cameras.php` periodicamente; o SHA-256 evita reprocessar conteúdo inalterado.
+SQLite migration version 2 creates the `cameras` and `camera_sync_history` tables without changing existing history. `.xlsm` import reads OOXML in read-only mode and does not execute macros. Existing records are matched by IP; new devices are inserted into `devices` with the camera category and use the same `Monitor`/`NetworkProbe`. Items absent from the spreadsheet are marked as missing from the source, never deleted. Conflicting or unrecognized headers cancel the import to avoid incorrect mappings. Configure Windows Task Scheduler to call `php monitor/sync-cameras.php` periodically; SHA-256 avoids reprocessing unchanged content.
 
-## Fronteiras de segurança
+## Security boundaries
 
-- SQL parametrizado via PDO; nenhuma entrada é interpolada em comandos shell.
-- API same-origin, sem CORS amplo.
-- Ping manual só aceita IP válido, cadastrado, habilitado e dentro de `NM_ALLOWED_NETWORKS`.
-- Configuração SMTP nunca retorna a senha; o arquivo de configuração fica em `storage/config` e recebe permissões restritas quando o sistema operacional suporta chmod.
-- HTTP Basic opcional via `NM_HTTP_USERNAME` e `NM_HTTP_PASSWORD`. Para produção, use também HTTPS/reverse proxy, ACL/firewall e uma conta de serviço com permissões mínimas.
-- A aplicação não importa as credenciais do backend antigo; configure credenciais novas por variáveis de ambiente ou pelo painel. Credenciais que tenham sido mantidas no legado devem ser substituídas.
+- Parameterized SQL via PDO; no input is interpolated into shell commands.
+- Same-origin API, with no broad CORS policy.
+- Manual ping accepts only a valid, registered, enabled IP within `NM_ALLOWED_NETWORKS`.
+- SMTP configuration never returns the password; its file is stored in `storage/config` and receives restricted permissions when the operating system supports chmod.
+- Optional HTTP Basic via `NM_HTTP_USERNAME` and `NM_HTTP_PASSWORD`. For production, also use HTTPS/reverse proxy, ACL/firewall, and a service account with minimum permissions.
+- The application does not import credentials from the legacy backend; configure new credentials through environment variables or the dashboard. Any credentials retained in the legacy system should be replaced.
 
-## Limitações deliberadas
+## Deliberate limitations
 
-- O status OFFLINE representa falha do ping ICMP; dispositivos que bloqueiam ICMP podem estar ativos e serem classificados offline.
-- Uma única perda de pacote não marca o dispositivo como offline: o monitor repete o ping uma vez, mantendo o mesmo limite de processos concorrentes.
-- O built-in server do PHP serve para validação e ambiente controlado pequeno; produção deve usar Apache/Nginx com PHP-FPM ou FastCGI.
-- Em Windows, o timeout do `ping.exe` tem granularidade em milissegundos; em Unix, `ping -W` normalmente tem granularidade em segundos.
-- O histórico legado contém amostras de cada ciclo. Novas amostras passam a ser eventos, portanto a densidade histórica antes/depois da migração é diferente.
+- OFFLINE means an ICMP ping failure; devices that block ICMP may be active but classified as offline.
+- A single lost packet does not mark a device offline: the monitor retries once while preserving the same maximum process count.
+- PHP's built-in server is suitable for validation and small controlled environments; production should use Apache/Nginx with PHP-FPM or FastCGI.
+- On Windows, `ping.exe` timeout granularity is in milliseconds; on Unix, `ping -W` is generally granular to seconds.
+- Legacy history contains samples from every cycle. New samples are recorded as events, so historical density differs before and after migration.

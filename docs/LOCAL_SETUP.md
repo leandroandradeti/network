@@ -3,7 +3,7 @@
 ## XAMPP on Windows
 
 1. Install XAMPP with Apache and PHP.
-2. Enable `pdo_sqlite`, `sqlite3`, `mbstring`, and `openssl` in the `php.ini` used by Apache and CLI.
+2. Enable `pdo_sqlite`, `sqlite3`, `mbstring`, and `openssl` in the `php.ini` used by Apache and CLI. XLSM sync additionally requires the PHP Phar and DOM extensions.
 3. Restart Apache.
 4. Copy `.env.example` to `.env`.
 5. Initialize the demo database.
@@ -36,4 +36,4 @@ Stop the loop with `Ctrl+C`. The dashboard does not require a permanent monitor 
 
 ## Optional Integrations
 
-Copy `storage/config/import-database.php.example` to `storage/config/import-database.php` only for a local MySQL/MariaDB catalog. Copy `storage/config/email.php.example` if a PHP configuration file is preferred over environment variables. No credential file is required for demo mode.
+Copy `storage/config/import-database.php.example` to `storage/config/import-database.php` only for a local MySQL/MariaDB catalog. Copy `storage/config/email.php.example` if a PHP configuration file is preferred over environment variables. No credential file is required for demo mode. The PHP XLSM reader uses Phar and DOM; Python is not required by the PHP camera-sync path.

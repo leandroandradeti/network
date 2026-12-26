@@ -14,7 +14,9 @@ Only devices already present and enabled in the database are monitored. IP addre
 
 ## Web and API
 
-The dashboard and API are intended to share one origin. Open CORS is disabled. POST/PUT/PATCH/DELETE requests with an external `Origin` header are rejected. HTTP Basic is optional and is activated with `NM_HTTP_USERNAME` and `NM_HTTP_PASSWORD`.
+The dashboard and API are intended to share one origin. Open CORS is disabled. Requests with a mismatching `Origin` header are rejected for generic write methods; selected endpoints additionally require a same-origin header. Requests with no `Origin` header are not universally rejected, and there is no general CSRF-token mechanism. Keep the default deployment local; add a complete CSRF/authentication boundary before exposing it to untrusted networks. HTTP Basic is optional and is activated with `NM_HTTP_USERNAME` and `NM_HTTP_PASSWORD`.
+
+When HTTP Basic credentials are unset (the demo default), the API is unauthenticated. Do not expose that configuration to a network.
 
 ## Secrets
 

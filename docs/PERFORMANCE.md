@@ -1,42 +1,42 @@
-# Parâmetros de desempenho
+# Performance parameters
 
-Todos os limites podem ser definidos por variáveis de ambiente; os valores abaixo são defaults no `config/config.php`.
+All limits can be set through environment variables; the values below are defaults in `config/config.php`.
 
-| Variável | Default | Limite/efeito |
+| Variable | Default | Limit/effect |
 |---|---:|---|
-| `NM_PING_INTERVAL` | 1800 s | Intervalo entre horários de ping no modo `loop`; mínimo 5 s |
-| `NM_TIMEZONE` | `America/Sao_Paulo` | Fuso horário usado pela janela diária do monitoramento |
-| `NM_PING_TIMEOUT` | 4 s | Timeout por destino; Windows usa milissegundos e Unix arredonda para segundos |
-| `NM_MAX_CONCURRENT_PINGS` | 12 | Máximo de processos `ping` vivos ao mesmo tempo; intervalo 1–64 |
-| `NM_PING_BATCH_SIZE` | 12 | Tamanho máximo do bloco de trabalho antes do próximo lote; intervalo 1–500 |
-| `NM_DASHBOARD_REFRESH_MS` | 30000 ms | Polling same-origin controlado, mínimo 5 s, máximo 5 min |
-| `NM_HISTORY_RETENTION_DAYS` | 365 dias | Limpeza diária de registros mais antigos em `status_history` |
-| `NM_SLOW_QUERY_MS` | 250 ms | Registra operações SQLite lentas em `logs/performance.log` |
-| `NM_SLOW_REQUEST_MS` | 1000 ms | Registra requisições HTTP lentas em `logs/performance.log` |
-| `NM_ALLOWED_NETWORKS` | `127.0.0.0/8` | CIDRs separados por vírgula; outros endereços não são pingados |
-| `NM_PING_BINARY` | `ping.exe`/`ping` | Caminho opcional do executável de ICMP |
-| `NM_DATABASE_PATH` | `database/demo/network-monitor.sqlite` | Caminho explícito para SQLite local |
+| `NM_PING_INTERVAL` | 1800 s | Interval between scheduled pings in `loop` mode; minimum 5 s |
+| `NM_TIMEZONE` | `America/Sao_Paulo` | Time zone used by the daily monitoring window |
+| `NM_PING_TIMEOUT` | 4 s | Per-target timeout; Windows uses milliseconds and Unix rounds to seconds |
+| `NM_MAX_CONCURRENT_PINGS` | 12 | Maximum live `ping` processes; range 1–64 |
+| `NM_PING_BATCH_SIZE` | 12 | Maximum work batch before the next batch; range 1–500 |
+| `NM_DASHBOARD_REFRESH_MS` | 30000 ms | Controlled same-origin polling, minimum 5 s and maximum 5 min |
+| `NM_HISTORY_RETENTION_DAYS` | 365 days | Daily cleanup of older `status_history` records |
+| `NM_SLOW_QUERY_MS` | 250 ms | Logs slow SQLite operations to `logs/performance.log` |
+| `NM_SLOW_REQUEST_MS` | 1000 ms | Logs slow HTTP requests to `logs/performance.log` |
+| `NM_ALLOWED_NETWORKS` | `127.0.0.0/8` | Comma-separated CIDRs; other addresses are not pinged |
+| `NM_PING_BINARY` | `ping.exe`/`ping` | Optional path to the ICMP executable |
+| `NM_DATABASE_PATH` | `database/demo/network-monitor.sqlite` | Explicit path to a local SQLite database |
 
-## Controles de carga
+## Load controls
 
-- O número de processos ping nunca excede `min(NM_MAX_CONCURRENT_PINGS, NM_PING_BATCH_SIZE)`; por padrão, no máximo 12 dispositivos são pingados simultaneamente e o grupo termina antes do próximo lote.
-- Cada ciclo é protegido por lock global, e cada endereço tem um lock próprio compartilhado entre ciclo e ping manual.
-- A interface não usa WebSocket; uma única chamada `/api/dashboard` substitui as três chamadas paralelas da implementação antiga e não inicia outro refresh enquanto a consulta anterior está ativa.
-- O cache `device_state` elimina subconsultas repetidas à tabela de histórico nas rotas de listagem e estatística.
-- SQLite usa `busy_timeout`, chaves preparadas e journal WAL. A escrita do resultado do lote é transacional.
-- O histórico novo cresce com mudanças de status, não com o número de pings. O limite de retenção é aplicado uma vez por dia.
-- O processo CLI aguarda os horários fixos da janela diária (08:00–16:30); a API HTTP não carrega scheduler, threads de ping nem workers persistentes.
+- The number of ping processes never exceeds `min(NM_MAX_CONCURRENT_PINGS, NM_PING_BATCH_SIZE)`; by default, no more than 12 devices are pinged concurrently, and each group completes before the next batch.
+- Each cycle is protected by a global lock, and each address has its own lock shared between cycle and manual ping.
+- The interface does not use WebSockets; one `/api/dashboard` call replaces the three parallel calls in the legacy implementation and does not start another refresh while the previous query is active.
+- The `device_state` cache eliminates repeated history-table subqueries in listing and statistics routes.
+- SQLite uses `busy_timeout`, prepared statements, and WAL journaling. Batch results are written transactionally.
+- New history grows with status changes, not ping count. Retention is applied once per day.
+- The CLI process waits for fixed daily-window times (08:00–16:30); the HTTP API does not load a scheduler, ping threads, or persistent workers.
 
-## Estimativa do tempo de ciclo
+## Cycle-time estimate
 
-Para `N` dispositivos, `C` concorrências e timeout `T`, o pior caso aproximado de uma rodada é `ceil(N / C) × T`, acrescido do tempo de criação/encerramento dos processos e das gravações. Para 116 dispositivos, 10 processos e timeout de 4 s, o limite teórico é cerca de 48 s se todos expirarem. Ajuste concorrência e timeout com testes graduais na rede autorizada; não aumente concorrência apenas para compensar destinos que descartam ICMP.
+For `N` devices, `C` concurrent probes, and timeout `T`, the approximate worst-case duration for one round is `ceil(N / C) × T`, plus process startup/shutdown and database writes. Measure on an authorized network before adjusting concurrency and timeout; do not increase concurrency solely to compensate for targets that drop ICMP.
 
-Por padrão, os ciclos começam a cada 30 minutos, das 08:00 às 16:30, no fuso configurado em `NM_TIMEZONE`. Os horários são alinhados ao relógio e não há ciclos fora dessa janela. Se um ciclo ultrapassar o próximo horário, o lock evita sobreposição e o scheduler aguarda o próximo horário futuro.
+By default, cycles start every 30 minutes from 08:00 to 16:30 in the time zone configured by `NM_TIMEZONE`. Times are aligned to the clock, and no cycles run outside this window. If a cycle exceeds the next scheduled time, the lock prevents overlap and the scheduler waits for the next future time.
 
-## Procedimento de ajuste
+## Tuning procedure
 
-1. Comece com concorrência 5–10 e timeout 2–4 s.
-2. Observe `logs/cron.log`, `logs/api.log` e `logs/performance.log`, incluindo a duração (`execution_time_ms`) de cada ciclo/requisição/operação.
-3. Se a duração exceder o intervalo, primeiro confirme acessibilidade e timeout necessário; só então ajuste `NM_MAX_CONCURRENT_PINGS`.
-4. Verifique CPU, memória, processos `ping` e espaço SQLite no servidor durante ao menos vários ciclos.
-5. Mantenha uma cópia de segurança antes de alterar retenção; valores menores removem eventos antigos em cada limpeza diária.
+1. Start with concurrency 5–10 and timeout 2–4 s.
+2. Inspect `logs/cron.log`, `logs/api.log`, and `logs/performance.log`, including `execution_time_ms` for each cycle/request/operation.
+3. If duration exceeds the interval, first verify reachability and the required timeout; only then adjust `NM_MAX_CONCURRENT_PINGS`.
+4. Monitor CPU, memory, `ping` processes, and SQLite disk usage on the server for at least several cycles.
+5. Keep a backup before changing retention; lower values remove older events during each daily cleanup.
