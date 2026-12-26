@@ -1,126 +1,126 @@
-# Network Monitor — Infrastructure & Availability Dashboard
+# Network Monitor — Painel de Infraestrutura e Disponibilidade
 
-Local web dashboard for inventory and ICMP availability of explicitly registered devices.
+Painel web local para inventário e disponibilidade ICMP de dispositivos registrados explicitamente.
 
-**Stack:** PHP 8.2+, PDO/SQLite, HTML5, CSS3, JavaScript, and Apache; MySQL/MariaDB is optional.
-**Documentation review:** 2026-12-26.
-**Documentation:** this README summarizes the product and links to technical guides in [`docs/`](docs/).
+**Stack:** PHP 8.2+, PDO/SQLite, HTML5, CSS3, JavaScript e Apache; MySQL/MariaDB é opcional.
+**Revisão da documentação:** 26/12/2026.
+**Documentação:** este README resume o produto e vincula guias técnicos em [`docs/`](docs/).
 
-> **Warning:** the initial configuration is for demonstration and allows unauthenticated access for local use only. The monitor uses loopback by default; configure authentication, allowed networks, and CSRF protection before exposing it to a network. This application is not a substitute for validated production monitoring.
+> **Aviso:** a configuração inicial é destinada a demonstração e permite acesso não autenticado apenas para uso local. O monitor usa loopback por padrão; configure autenticação, redes permitidas e proteção CSRF antes de expor a aplicação a uma rede. Esta aplicação não substitui monitoramento de produção validado.
 
-## Part A — Project overview
+## Parte A — Visão geral do projeto
 
-### A.1 Header and technologies
+### A.1 Cabeçalho e tecnologias
 
-The main backend uses PHP without a framework or Composer, PDO, and SQLite. The interface is a JavaScript/CSS SPA with no build step. The network monitor runs as a CLI process separate from HTTP.
+O backend principal usa PHP sem framework ou Composer, PDO e SQLite. A interface é uma SPA em JavaScript/CSS, sem etapa de compilação. O monitor de rede é executado como um processo CLI separado do HTTP.
 
-### A.2 Executive summary
+### A.2 Resumo executivo
 
-Network Monitor tracks devices that are already registered and enabled, records status and latency, and presents statistics and history on a dashboard. The demo database is independent and contains no real infrastructure data.
+O Network Monitor acompanha dispositivos que já estão registrados e habilitados, registra status e latência e apresenta estatísticas e histórico em um painel. O banco de demonstração é independente e não contém dados reais de infraestrutura.
 
-### A.3 System preview
+### A.3 Prévia do sistema
 
-![Network Monitor dashboard preview with demo data](docs/images/dashboard-preview.png)
+![Prévia do painel do Network Monitor com dados de demonstração](docs/images/dashboard-preview.png)
 
-The preview shows the local demo dataset with eight enabled devices. Dashboard values are read from SQLite, not hard-coded interface counters.
+A prévia mostra o conjunto local de dados de demonstração, com oito dispositivos habilitados. Os valores do painel são lidos do SQLite e não são contadores fixos na interface.
 
-### A.4 Key features
+### A.4 Principais recursos
 
-- Dashboard with dark/light themes, categories, search, status, details, and history.
-- CLI monitoring with bounded concurrency, timeouts, batches, and locks.
-- Status cache in `device_state` and transition history.
-- Separate camera inventory and read-only XLSM synchronization.
-- CSV import/export; optional MySQL/MariaDB catalog.
-- Optional SMTP reports, disabled by default.
-- JSON Lines logs with redaction, rotation, and request IDs.
+- Painel com temas claro/escuro, categorias, busca, status, detalhes e histórico.
+- Monitoramento CLI com concorrência limitada, tempos limite, lotes e bloqueios.
+- Cache de status em `device_state` e histórico de transições.
+- Inventário separado de câmeras e sincronização XLSM somente leitura.
+- Importação/exportação CSV; catálogo opcional em MySQL/MariaDB.
+- Relatórios SMTP opcionais, desabilitados por padrão.
+- Logs JSON Lines com ocultação de dados, rotatividade e IDs de requisição.
 
-## Part B — Functional documentation
+## Parte B — Documentação funcional
 
-### 1. Project identification
+### 1. Identificação do projeto
 
-- **Nome:** Network Monitor — Infrastructure & Availability Dashboard.
-- **Type:** local web application for network inventory and availability.
-- **Observed state:** PHP implementation with demo scripts and a custom test suite.
-- **Repository:** this project's `network/` directory.
+- **Nome:** Network Monitor — Painel de Infraestrutura e Disponibilidade.
+- **Tipo:** aplicação web local para inventário de rede e disponibilidade.
+- **Estado observado:** implementação em PHP com scripts de demonstração e uma suíte de testes própria.
+- **Repositório:** diretório `network/` deste projeto.
 
-### 2. Overview
+### 2. Visão geral
 
-The application combines a web interface/API with an independent CLI monitor. The dashboard queries SQLite; the CLI runs `ping` only for registered, enabled devices within the allowed networks.
+A aplicação combina uma interface/API web com um monitor CLI independente. O painel consulta o SQLite; o CLI executa `ping` apenas para dispositivos registrados e habilitados dentro das redes permitidas.
 
-### 3. Problem addressed
+### 3. Problema atendido
 
-It centralizes availability status, latency, and events for registered devices, avoiding automatic network scans and reducing repeated queries against full history.
+Centraliza status de disponibilidade, latência e eventos de dispositivos registrados, evitando varreduras automáticas da rede e reduzindo consultas repetidas ao histórico completo.
 
-### 4. Scope and audience
+### 4. Escopo e público
 
-It is intended for local development, demonstration, and technical evaluation. It can help operators and developers inspect a monitored inventory. No formal user profiles or managed production deployment were identified.
+Destina-se a desenvolvimento local, demonstração e avaliação técnica. Pode ajudar operadores e desenvolvedores a consultar um inventário monitorado. Nenhum perfil formal de usuário ou implantação gerenciada em produção foi identificado.
 
-### 5. Modules and features
+### 5. Módulos e recursos
 
-| Module | Documented status |
+| Módulo | Estado documentado |
 |---|---|
-| Dashboard and same-origin API | Implemented |
-| Inventory, categories, search, and hidden devices | Implemented |
-| CLI monitor and status/history | Implemented |
-| Incidents and SQLite notification queue | Persistence implemented; incident panel is incomplete because its requested API route does not exist |
-| Camera inventory and XLSM synchronization | Implemented; source is configured by the operator |
-| CSV and MySQL/MariaDB catalog | Parser/API implemented; external catalog is optional |
-| SMTP reports | Implemented; disabled by default |
-| Demo database | Initialization, migration, seed, verification, and cleanup scripts |
+| Painel e API de mesma origem | Implementado |
+| Inventário, categorias, busca e dispositivos ocultos | Implementado |
+| Monitor CLI e status/histórico | Implementado |
+| Incidentes e fila SQLite de notificações | Persistência implementada; painel incompleto porque a rota de API solicitada não existe |
+| Inventário de câmeras e sincronização XLSM | Implementado; a origem é configurada pelo operador |
+| Catálogo CSV e MySQL/MariaDB | Parser/API implementado; catálogo externo opcional |
+| Relatórios SMTP | Implementado; desabilitado por padrão |
+| Banco de demonstração | Scripts de inicialização, migração, carga, verificação e limpeza |
 
-### 6. Request and operation types
+### 6. Tipos de requisição e operação
 
-Health, dashboard, statistics, categories, devices, cameras, and history queries; CSV import/export; camera synchronization; manual ping; IP updates; enable/disable toggles; scheduler control; SMTP report configuration, testing, and manual sending.
+Consultas de saúde, painel, estatísticas, categorias, dispositivos, câmeras e histórico; importação/exportação CSV; sincronização de câmeras; ping manual; atualização de IP; alternância de habilitado/desabilitado; controle do agendador; configuração, teste e envio manual de relatórios SMTP.
 
-### 7. Operational workflows
+### 7. Fluxos operacionais
 
-1. Initialize and migrate SQLite.
-2. Load demo data or register/import devices.
-3. Open the dashboard, which queries the API and SQLite.
-4. Run `php monitor/run.php once` or keep `loop` running under supervision.
-5. The monitor validates scope, collects results in batches, and records status/history.
-6. Review results and logs; SMTP sends only when configured and enabled.
+1. Inicialize e migre o SQLite.
+2. Carregue os dados de demonstração ou registre/importe dispositivos.
+3. Abra o painel, que consulta a API e o SQLite.
+4. Execute `php monitor/run.php once` ou mantenha `loop` em execução sob supervisão.
+5. O monitor valida o escopo, coleta os resultados em lotes e registra status/histórico.
+6. Revise os resultados e logs; o SMTP envia mensagens somente quando configurado e habilitado.
 
-### 8. Business rules
+### 8. Regras de negócio
 
-- Only registered and enabled devices are included in batch monitoring.
-- Manual ping also requires an enabled device and an allowed network.
-- Automatic subnet scanning is not implemented.
-- Current status is stored in `device_state`; identical responses do not create duplicate historical events.
-- Camera synchronization deduplicates by IP and does not automatically delete cameras absent from the source.
-- The demo database uses loopback; ranges reserved for documentation appear only in test fixtures.
+- Apenas dispositivos registrados e habilitados são incluídos no monitoramento em lote.
+- O ping manual também exige dispositivo habilitado e rede permitida.
+- Varredura automática de sub-redes não está implementada.
+- O status atual é armazenado em `device_state`; respostas idênticas não criam eventos históricos duplicados.
+- A sincronização de câmeras evita duplicatas por IP e não exclui automaticamente câmeras ausentes na origem.
+- O banco de demonstração usa loopback; faixas reservadas para documentação aparecem apenas em fixtures de testes.
 
-### 9. Approvals and responsibilities
+### 9. Aprovações e responsabilidades
 
-No approval workflows were identified in the code. The operator configuring the local installation is responsible for selecting the database, allowed networks, camera file, and optional credentials.
+Nenhum fluxo de aprovação foi identificado no código. O operador que configura a instalação local é responsável por selecionar o banco de dados, as redes permitidas, o arquivo de câmeras e as credenciais opcionais.
 
-### 10. Status and lifecycle
+### 10. Status e ciclo de vida
 
-Statuses include `unknown`, `online`, `offline`, `suspect`, `recovering`, and `error`; transitions and stability are maintained by the repository. Incidents may be `active` or `resolved`. Values may evolve with `DeviceRepository` rules.
+Os status incluem `unknown`, `online`, `offline`, `suspect`, `recovering` e `error`; transições e estabilidade são mantidas pelo repositório. Incidentes podem estar `active` ou `resolved`. Os valores podem evoluir pelas regras de `DeviceRepository`.
 
-### 11. Roles and permissions
+### 11. Funções e permissões
 
-No RBAC or user roles were identified. HTTP Basic is optional via `NM_HTTP_USERNAME` and `NM_HTTP_PASSWORD`; when both are empty, the API does not require authentication. Do not expose this configuration to a network.
+Nenhum RBAC ou função de usuário foi identificado. HTTP Basic é opcional por meio de `NM_HTTP_USERNAME` e `NM_HTTP_PASSWORD`; quando ambos estão vazios, a API não exige autenticação. Não exponha esta configuração a uma rede.
 
-### 12. Notifications and communications
+### 12. Notificações e comunicações
 
-Daily reports and manual SMTP sending are implemented but disabled by default. Incidents may create rows in `notification_queue`; no worker was identified to consume the queue and send notifications.
+Relatórios diários e envio SMTP manual estão implementados, mas desabilitados por padrão. Incidentes podem criar linhas em `notification_queue`; nenhum worker foi identificado para consumir a fila e enviar notificações.
 
-### 13. Queries and reports
+### 13. Consultas e relatórios
 
-The dashboard aggregates availability, categories, and latency; users can view per-device details and history. CSV export and email reports are available. No SLA guarantee or external analytics tool is documented.
+O painel agrega disponibilidade, categorias e latência; os usuários podem consultar detalhes e histórico por dispositivo. Exportação CSV e relatórios por e-mail estão disponíveis. Nenhuma garantia de SLA ou ferramenta externa de análise foi documentada.
 
-### 14. Current project status
+### 14. Estado atual do projeto
 
-The demo database was initialized and verified; the dashboard and one CLI cycle were exercised locally. SMTP, the MySQL catalog, and XLSM synchronization require configuration and are not part of basic validation.
+O banco de demonstração foi inicializado e verificado; o painel e um ciclo do CLI foram exercitados localmente. SMTP, catálogo MySQL e sincronização XLSM exigem configuração e não fazem parte da validação básica.
 
-## Part C — Technical documentation
+## Parte C — Documentação técnica
 
 ### 15. Arquitetura geral
 
 ```mermaid
 flowchart LR
-    Browser[Browser] --> Web[Apache / public/index.php]
+    Browser[Navegador] --> Web[Apache / public/index.php]
     Web --> API[app/Api.php]
     API --> Repo[DeviceRepository / CameraSyncService]
     Repo --> DB[(SQLite via PDO)]
@@ -132,127 +132,127 @@ flowchart LR
     API --> Assets[public/assets]
 ```
 
-The HTTP process does not run monitoring cycles. The CLI and API share configuration and the database; locks prevent simultaneous cycles and concurrent checks for the same IP. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+O processo HTTP não executa ciclos de monitoramento. A CLI e a API compartilham configuração e banco de dados; bloqueios impedem ciclos simultâneos e verificações concorrentes para o mesmo IP. Consulte [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-### 16. Technology stack
+### 16. Stack de tecnologias
 
-| Layer | Observed technology |
+| Camada | Tecnologia observada |
 |---|---|
-| Server | PHP 8.2+; Apache recommended for XAMPP |
-| Data access | PDO SQLite |
-| Primary database | SQLite |
-| Interface | HTML, CSS, and JavaScript with no build step |
-| ICMP probe | Operating-system `ping`/`ping.exe` executable |
-| XLSM reader | PHP Phar and DOM |
-| Import catalog | Optional MySQL/MariaDB via `pdo_mysql` |
-| Email | SMTP via PHP sockets; TLS requires OpenSSL |
-| Tests | Custom runner `php tests/run.php` |
+| Servidor | PHP 8.2+; Apache recomendado para XAMPP |
+| Acesso a dados | PDO SQLite |
+| Banco principal | SQLite |
+| Interface | HTML, CSS e JavaScript, sem etapa de compilação |
+| Sonda ICMP | Executável `ping`/`ping.exe` do sistema operacional |
+| Leitor XLSM | PHP Phar e DOM |
+| Catálogo de importação | MySQL/MariaDB opcional via `pdo_mysql` |
+| E-mail | SMTP via sockets PHP; TLS exige OpenSSL |
+| Testes | Executor próprio `php tests/run.php` |
 
-### 17. Directory and file structure
+### 17. Estrutura de diretórios e arquivos
 
 ```text
-app/                 PHP API and services
-config/              Environment configuration
-database/            Migrations, optional schema, and demo scripts
-docs/                Technical documentation and documentation inventory
-logs/                Local log destination (ignored by Git)
-monitor/             CLI commands
-public/              Front controller and web assets
-py/                  Legacy Python code, no corporate data
-storage/             Local configuration and cache
-tests/               PHP suite with temporary SQLite
-tools/               XLSM reader
+app/                 API PHP e serviços
+config/              Configuração de ambiente
+database/            Migrações, schema opcional e scripts de demonstração
+docs/                Documentação técnica e inventário documental
+logs/                Destino local dos logs (ignorado pelo Git)
+monitor/             Comandos CLI
+public/              Front controller e assets web
+py/                  Código Python legado, sem dados corporativos
+storage/             Configuração local e cache
+tests/               Suíte PHP com SQLite temporário
+tools/               Leitor XLSM
 ```
 
 ### 18. Frontend
 
-`public/assets/index.html` and `theme.css` provide the interface; the front controller serves assets and API from the same origin. Features include dark/light themes, search, filters, lists, a modal, history, and batch operations. The preview is [`docs/images/dashboard-preview.png`](docs/images/dashboard-preview.png).
+`public/assets/index.html` e `theme.css` fornecem a interface; o front controller serve assets e a API pela mesma origem. Os recursos incluem temas claro/escuro, busca, filtros, listas, modal, histórico e operações em lote. A prévia está em [`docs/images/dashboard-preview.png`](docs/images/dashboard-preview.png).
 
 ### 19. Backend
 
-`app/Api.php` routes requests; `DeviceRepository` queries and updates the domain; `Database` applies SQLite migrations; `Monitor` coordinates CLI cycles; `NetworkProbe` manages ping processes; `CameraSyncService` handles cameras; `EmailService` handles SMTP; and `Logger` records events.
+`app/Api.php` roteia as requisições; `DeviceRepository` consulta e atualiza o domínio; `Database` aplica migrações SQLite; `Monitor` coordena ciclos CLI; `NetworkProbe` gerencia processos de ping; `CameraSyncService` trata câmeras; `EmailService` trata SMTP; e `Logger` registra eventos.
 
-### 20. Routes and endpoints
+### 20. Rotas e endpoints
 
-| Method | Route | Purpose |
+| Método | Rota | Finalidade |
 |---|---|---|
-| GET | `/api/health` | Health and device count |
+| GET | `/api/health` | Saúde e quantidade de dispositivos |
 | GET | `/api/dashboard`, `/api/stats`, `/api/categories` | Dados agregados |
-| GET | `/api/devices`, `/api/devices/disabled`, `/api/category/{category}` | Inventory and filters |
+| GET | `/api/devices`, `/api/devices/disabled`, `/api/category/{category}` | Inventário e filtros |
 | GET | `/api/device/{ip}`, `/api/device/{ip}/history?hours=24` | Detalhes e eventos |
-| GET | `/api/devices/export.csv` | Export inventory |
-| POST | `/api/devices/import-csv` | Import; requires a configured MySQL catalog |
-| POST | `/api/devices/batch-toggle` | Enable/disable devices in batches |
-| POST | `/api/device/{ip}/toggle-enabled` | Toggle a device |
-| POST | `/api/device/{ip}/ping` | Manual ping |
-| PUT | `/api/device/{ip}/ip` | Update an IP |
-| GET | `/api/cameras` | Camera inventory and sync audit |
-| POST | `/api/cameras/sync` | Synchronize the configured workbook |
-| GET | `/api/scheduler/status` | Scheduler status |
-| POST | `/api/scheduler/start`, `/api/scheduler/stop` | Start/pause the loop |
-| GET/POST/PUT | `/api/email/config` | Read/save configuration without returning the password |
-| POST | `/api/email/config/reset`, `/api/email/test`, `/api/email/send-report` | Reset, test, and send an SMTP report |
+| GET | `/api/devices/export.csv` | Exportar inventário |
+| POST | `/api/devices/import-csv` | Importar; exige catálogo MySQL configurado |
+| POST | `/api/devices/batch-toggle` | Habilitar/desabilitar dispositivos em lote |
+| POST | `/api/device/{ip}/toggle-enabled` | Alternar habilitação de um dispositivo |
+| POST | `/api/device/{ip}/ping` | Ping manual |
+| PUT | `/api/device/{ip}/ip` | Atualizar um IP |
+| GET | `/api/cameras` | Inventário de câmeras e auditoria de sincronização |
+| POST | `/api/cameras/sync` | Sincronizar a pasta de trabalho configurada |
+| GET | `/api/scheduler/status` | Estado do agendador |
+| POST | `/api/scheduler/start`, `/api/scheduler/stop` | Iniciar/pausar o loop |
+| GET/POST/PUT | `/api/email/config` | Ler/salvar configuração sem retornar a senha |
+| POST | `/api/email/config/reset`, `/api/email/test`, `/api/email/send-report` | Redefinir, testar e enviar um relatório SMTP |
 
-Endpoints and validation are implemented in `app/Api.php`; see [`docs/API.md`](docs/API.md) for details.
+Os endpoints e as validações estão implementados em `app/Api.php`; consulte [`docs/API.md`](docs/API.md) para detalhes.
 
-**Known inconsistency:** the interface calls `GET /api/incidents?status=...`, but this route was not found in `app/Api.php`; the incident list cannot load through the current API.
+**Inconsistência conhecida:** a interface chama `GET /api/incidents?status=...`, mas essa rota não foi encontrada em `app/Api.php`; a lista de incidentes não pode ser carregada pela API atual.
 
-### 21. Database
+### 21. Banco de dados
 
-SQLite is the authoritative database for monitoring and history. The versioned schema is at version 3: `devices`, `status_history`, `device_state`, `cameras`, `camera_sync_history`, `ping_history`, `incidents`, `notification_queue`, and `monitor_settings`. The optional MySQL catalog is only used for imports and does not replace SQLite history. See [`docs/DATABASE.md`](docs/DATABASE.md).
+O SQLite é o banco de dados autoritativo para monitoramento e histórico. O schema versionado está na versão 3: `devices`, `status_history`, `device_state`, `cameras`, `camera_sync_history`, `ping_history`, `incidents`, `notification_queue` e `monitor_settings`. O catálogo MySQL opcional é usado apenas para importações e não substitui o histórico do SQLite. Consulte [`docs/DATABASE.md`](docs/DATABASE.md).
 
-### 22. Security
+### 22. Segurança
 
-The application uses parameterized PDO, IP/network validation, ping execution without a shell, upload restrictions, XLSM reading without Excel/macros, secret redaction, and Apache access rules. The demo configuration does not enable authentication. The code does not implement complete CSRF protection for every operation; see [`docs/SECURITY.md`](docs/SECURITY.md) before exposing the application.
+A aplicação usa PDO parametrizado, validação de IP/rede, execução de ping sem shell, restrições de upload, leitura XLSM sem Excel/macros, ocultação de segredos e regras de acesso do Apache. A configuração de demonstração não habilita autenticação. O código não implementa proteção CSRF completa para todas as operações; consulte [`docs/SECURITY.md`](docs/SECURITY.md) antes de expor a aplicação.
 
-### 23. Authentication and authorization
+### 23. Autenticação e autorização
 
-HTTP Basic is optional and global; there are no roles, persistent accounts, or role-based authorization. Some operations check the `Origin` header, but there is no universal CSRF token. `GET` access is open when credentials are not configured.
+HTTP Basic é opcional e global; não existem papéis, contas persistentes ou autorização baseada em funções. Algumas operações verificam o cabeçalho `Origin`, mas não há token CSRF universal. O acesso `GET` fica aberto quando as credenciais não estão configuradas.
 
-### 24. Environment variables
+### 24. Variáveis de ambiente
 
-The [`.env.example`](.env.example) file lists the accepted `NM_*` variables. The bootstrap reads `.env` without an external dependency and preserves variables already set in the process. Main groups include database, networks/ping, HTTP Basic, camera workbook, SMTP/email, and logs. Never commit real secrets.
+O arquivo [`.env.example`](.env.example) lista as variáveis `NM_*` aceitas. O bootstrap lê `.env` sem dependência externa e preserva variáveis já definidas no processo. Os principais grupos incluem banco de dados, redes/ping, HTTP Basic, pasta de trabalho de câmeras, SMTP/e-mail e logs. Nunca confirme segredos reais.
 
-### 25. Dependencies and tools
+### 25. Dependências e ferramentas
 
-PHP 8.2+ with `pdo_sqlite`, `sqlite3`, `mbstring`, and `openssl`; Phar and DOM are required for XLSM synchronization. `pdo_mysql` is only required when using the MySQL catalog. The main workflow has no Composer, npm, or project-installed dependencies. `tools/read_xlsm.py` is not called by the PHP workflow.
+PHP 8.2+ com `pdo_sqlite`, `sqlite3`, `mbstring` e `openssl`; Phar e DOM são necessários para sincronização XLSM. `pdo_mysql` é necessário apenas ao usar o catálogo MySQL. O fluxo principal não usa Composer, npm nem dependências instaladas no projeto. `tools/read_xlsm.py` não é chamado pelo fluxo PHP.
 
-### 26. Integrations
+### 26. Integrações
 
-- Operating system: `ping` process with constrained arguments.
-- SMTP: optional, empty/disabled by default.
-- MySQL/MariaDB: optional CSV import catalog.
-- Local XLSM: PHP OOXML reading (Phar/DOM) only when a workbook is configured; macros are not executed.
-- AI, webhooks, and other external integrations: not identified.
+- Sistema operacional: processo `ping` com argumentos restritos.
+- SMTP: opcional, vazio/desabilitado por padrão.
+- MySQL/MariaDB: catálogo opcional para importação CSV.
+- XLSM local: leitura OOXML PHP (Phar/DOM) somente quando uma pasta de trabalho está configurada; macros não são executadas.
+- IA, webhooks e outras integrações externas: não identificadas.
 
-### 27. Logging and monitoring
+### 27. Logs e monitoramento
 
-The logger writes JSON lines to `logs/`, with channels, request IDs, redaction, and rotation; slow operations have configurable limits. Logs are local data and remain outside Git. See [`docs/LOGGING.md`](docs/LOGGING.md).
+O logger grava linhas JSON em `logs/`, com canais, IDs de requisição, ocultação de dados e rotatividade; operações lentas têm limites configuráveis. Os logs são dados locais e ficam fora do Git. Consulte [`docs/LOGGING.md`](docs/LOGGING.md).
 
-### 28. Testing and quality
+### 28. Testes e qualidade
 
-`php tests/run.php` uses temporary SQLite and tests migrations, transitions/cache, loopback probing/locks, CSV, API, cameras, masked SMTP, and logs. No CI pipeline, installed PHPUnit, or automated browser test was identified in the snapshot. See [`docs/TESTING.md`](docs/TESTING.md).
+`php tests/run.php` usa SQLite temporário e testa migrações, transições/cache, sondagem/bloqueios em loopback, CSV, API, câmeras, SMTP mascarado e logs. Nenhum pipeline CI, PHPUnit instalado ou teste automatizado de navegador foi identificado neste snapshot. Consulte [`docs/TESTING.md`](docs/TESTING.md).
 
-### 29. Engineering and technical decisions
+### 29. Engenharia e decisões técnicas
 
-- `device_state` keeps current-status reads efficient.
-- Status history records events/transitions rather than every identical ping.
-- Locks use `flock`; ping does not run through a shell.
-- Migrations are additive and versioned via `PRAGMA user_version`.
-- The demo configuration does not point to a legacy database.
-- Monitor execution and retention run in the CLI, outside the HTTP API.
+- `device_state` mantém eficientes as consultas do status atual.
+- O histórico de status registra eventos/transições em vez de cada ping idêntico.
+- Os bloqueios usam `flock`; ping não é executado por meio de shell.
+- Migrações são aditivas e versionadas via `PRAGMA user_version`.
+- A configuração de demonstração não aponta para um banco legado.
+- Execução e retenção do monitor são feitas pela CLI, fora da API HTTP.
 
-## Part D — Installation, operation, and maintenance
+## Parte D — Instalação, operação e manutenção
 
-### 30. Prerequisites
+### 30. Pré-requisitos
 
-Windows with XAMPP/PHP 8.2+, Apache, and the extensions listed in section 25. The PHP CLI executable must be available. `pdo_mysql` is only needed for the optional MySQL catalog; Python is not required by the documented PHP workflows.
+Windows com XAMPP/PHP 8.2+, Apache e as extensões listadas na seção 25. O executável PHP da CLI deve estar disponível. `pdo_mysql` só é necessário para o catálogo MySQL opcional; Python não é necessário nos fluxos PHP documentados.
 
-### 31. Installation
+### 31. Instalação
 
-Place the clone in `C:\xampp\htdocs\network-monitor` or configure Apache's DocumentRoot to point to `public/`. Enable `mod_rewrite` and `AllowOverride` as described in the [`local setup guide`](docs/LOCAL_SETUP.md).
+Coloque o clone em `C:\xampp\htdocs\network-monitor` ou configure o DocumentRoot do Apache para apontar para `public/`. Habilite `mod_rewrite` e `AllowOverride`, conforme descrito no [`guia de configuração local`](docs/LOCAL_SETUP.md).
 
-### 32. Initial configuration
+### 32. Configuração inicial
 
 ```powershell
 Copy-Item .env.example .env
@@ -262,17 +262,17 @@ php database\demo\seed.php
 php database\demo\verify.php
 ```
 
-Confirm that both Apache's PHP and the CLI have the required extensions enabled. The demo database is ignored by Git.
+Confirme que o PHP do Apache e da CLI têm as extensões necessárias habilitadas. O banco de demonstração é ignorado pelo Git.
 
-### 33. First access
+### 33. Primeiro acesso
 
-Start Apache and open `http://localhost/network-monitor/`. The demo database contains categories and initial statuses. The continuous monitor does not need to be running to open the dashboard.
+Inicie o Apache e abra `http://localhost/network-monitor/`. O banco de demonstração contém categorias e status iniciais. O monitor contínuo não precisa estar em execução para abrir o painel.
 
-### 34. Running and usage
+### 34. Execução e uso
 
-The dashboard queries live SQLite data. To update ICMP status, run a CLI cycle; for recurring execution, use `loop` under supervision. Optional imports or integrations require local configuration.
+O painel consulta dados SQLite ao vivo. Para atualizar o status ICMP, execute um ciclo da CLI; para execução recorrente, use `loop` sob supervisão. Importações ou integrações opcionais exigem configuração local.
 
-### 35. Operational commands
+### 35. Comandos operacionais
 
 ```powershell
 php database\demo\init.php
@@ -285,93 +285,93 @@ php monitor\sync-cameras.php
 php tests\run.php
 ```
 
-`php database\demo\clean.php --force` removes only the demo database and its sidecars. Do not run it if you need to preserve local data.
+`php database\demo\clean.php --force` remove apenas o banco de demonstração e seus arquivos auxiliares. Não execute se precisar preservar dados locais.
 
-### 36. User guide
+### 36. Guia do usuário
 
-Use the side navigation for the dashboard, categories, all/hidden devices, and cameras; search by name or IP; open details to view history; use CSV import/export; and enable/disable devices before monitoring them. Incident navigation is present, but its view cannot load data until the `/api/incidents` route exists.
+Use a navegação lateral para acessar painel, categorias, todos/dispositivos ocultos e câmeras; pesquise por nome ou IP; abra detalhes para consultar o histórico; use importação/exportação CSV; e habilite/desabilite dispositivos antes de monitorá-los. A navegação de incidentes está presente, mas a visualização não consegue carregar dados até que a rota `/api/incidents` exista.
 
-### 37. Infrastructure and deployment
+### 37. Infraestrutura e implantação
 
-The documented target is local/XAMPP. Prefer `public/` as the DocumentRoot and keep `app/`, `config/`, `database/`, `storage/`, `logs/`, `tests/`, `docs/`, and `py/` outside direct web access. Production deployment, TLS, and service operations have not been validated.
+O destino documentado é local/XAMPP. Prefira `public/` como DocumentRoot e mantenha `app/`, `config/`, `database/`, `storage/`, `logs/`, `tests/`, `docs/` e `py/` fora do acesso direto pela web. Implantação em produção, TLS e operações de serviço não foram validados.
 
-### 38. Maintenance and support
+### 38. Manutenção e suporte
 
-Back up SQLite before migrations or retention changes; monitor logs and permissions; use compatible CLI/Apache PHP versions; keep SMTP and MySQL disabled if they are not needed. Local logs and databases must not be published.
+Faça backup do SQLite antes de migrações ou alterações de retenção; monitore logs e permissões; use versões compatíveis do PHP na CLI e no Apache; mantenha SMTP e MySQL desabilitados caso não sejam necessários. Logs e bancos locais não devem ser publicados.
 
-### 39. Troubleshooting
+### 39. Solução de problemas
 
-| Symptom | Check |
+| Sintoma | Verificação |
 |---|---|
-| SQLite error | Check `pdo_sqlite`, `NM_DATABASE_PATH`, file existence, and write ACLs |
-| Dashboard has no data | Run init, migrate, and seed for the demo database |
-| Ping does not respond | Check registration/enabled status, allowed CIDR, `ping.exe`, and timeout |
-| CSV unavailable | Configure the MySQL catalog and `pdo_mysql`; the main monitor remains available |
-| XLSM sync fails | Configure a readable local file and PHP Phar/DOM extensions; verify headers |
-| Email is not sent | Explicitly enable SMTP and verify OpenSSL/server/port |
-| Apache blocks the route | Check `mod_rewrite`, `AllowOverride`, and DocumentRoot |
+| Erro do SQLite | Verifique `pdo_sqlite`, `NM_DATABASE_PATH`, existência do arquivo e permissões de escrita |
+| Painel sem dados | Execute init, migrate e seed para o banco de demonstração |
+| Ping não responde | Verifique cadastro/status habilitado, CIDR permitido, `ping.exe` e tempo limite |
+| CSV indisponível | Configure o catálogo MySQL e `pdo_mysql`; o monitor principal continua disponível |
+| Falha na sincronização XLSM | Configure um arquivo local legível e as extensões PHP Phar/DOM; verifique cabeçalhos |
+| E-mail não é enviado | Habilite SMTP explicitamente e verifique OpenSSL/servidor/porta |
+| Apache bloqueia a rota | Verifique `mod_rewrite`, `AllowOverride` e DocumentRoot |
 
-See [`docs/OPERATIONS.md`](docs/OPERATIONS.md) and [`docs/LOGGING.md`](docs/LOGGING.md).
+Consulte [`docs/OPERATIONS.md`](docs/OPERATIONS.md) e [`docs/LOGGING.md`](docs/LOGGING.md).
 
-### 40. FAQ
+### 40. Perguntas frequentes
 
-**Do I need MySQL?** No; only for the CSV import catalog.
+**Preciso do MySQL?** Não; somente para o catálogo de importação CSV.
 
-**Must the monitor be running to open the dashboard?** No.
+**O monitor precisa estar em execução para abrir o painel?** Não.
 
-**Does the demo ping external networks?** No; the default scope is loopback.
+**A demonstração faz ping em redes externas?** Não; o escopo padrão é loopback.
 
-**Does XLSM processing run macros?** No; it reads OOXML only.
+**O processamento XLSM executa macros?** Não; lê apenas OOXML.
 
-**Is authentication required?** No; HTTP Basic is optional, so configure it before exposure.
+**A autenticação é obrigatória?** Não; HTTP Basic é opcional, portanto configure-o antes da exposição.
 
-**Can I use this in production?** Not without reviewing security, networking, backups, authentication, and deployment.
+**Posso usar isto em produção?** Não sem revisar segurança, rede, backups, autenticação e implantação.
 
-## Part E — Governance and references
+## Parte E — Governança e referências
 
-### 41. Open items and future improvements
+### 41. Pendências e melhorias futuras
 
-- Complete uniform CSRF protection and strengthen authorization before remote deployment.
-- Implement or remove the UI call to `GET /api/incidents`; the route is absent from the current backend.
-- Validate a consumer for `notification_queue`; no worker was identified.
-- Test SMTP, MySQL, and XLSM integrations in configured environments.
-- Define a license, contribution policy, and vulnerability reporting channel.
+- Completar a proteção CSRF uniforme e reforçar a autorização antes da implantação remota.
+- Implementar ou remover a chamada da interface para `GET /api/incidents`; a rota está ausente no backend atual.
+- Validar um consumidor para `notification_queue`; nenhum worker foi identificado.
+- Testar integrações SMTP, MySQL e XLSM em ambientes configurados.
+- Definir uma licença, política de contribuição e canal de reporte de vulnerabilidades.
 
-### 42. Roadmap and evolution
+### 42. Roadmap e evolução
 
-No approved roadmap or schedule was found in the repository. Items in section 41 are observed technical open items, not delivery commitments.
+Nenhum roadmap ou cronograma aprovado foi encontrado no repositório. Os itens da seção 41 são pendências técnicas observadas, não compromissos de entrega.
 
-### 43. Versioning
+### 43. Controle de versão
 
-The local primary branch is `main`. SemVer policy, release tags, and version compatibility are not documented. SQLite migrations use `PRAGMA user_version` (currently up to 3).
+A branch principal local é `main`. Política SemVer, tags de lançamento e compatibilidade de versões não estão documentadas. Migrações SQLite usam `PRAGMA user_version` (atualmente até a versão 3).
 
-### 44. Changelog
+### 44. Registro de alterações
 
-There is no CHANGELOG file in the snapshot. Use the new repository's Git history to track changes; verify tags/releases before distributing binaries.
+Não há arquivo CHANGELOG neste snapshot. Use o histórico Git do novo repositório para acompanhar alterações; confirme tags/releases antes de distribuir binários.
 
-### 45. Contributing
+### 45. Contribuição
 
-No `CONTRIBUTING.md` or formal pull request workflow was identified. Changes should preserve fictitious demo data, update related documentation, and run `php tests\run.php`.
+Nenhum `CONTRIBUTING.md` ou fluxo formal de pull request foi identificado. As alterações devem preservar os dados fictícios de demonstração, atualizar a documentação relacionada e executar `php tests\run.php`.
 
-### 46. License
+### 46. Licença
 
-No `LICENSE` file was found. Usage and redistribution rights still need to be defined by the maintainer.
+Nenhum arquivo `LICENSE` foi encontrado. Os direitos de uso e redistribuição ainda precisam ser definidos pelo mantenedor.
 
-### 47. Owners and contacts
+### 47. Responsáveis e contatos
 
-The technical owner and contact channel are not documented in this repository. Use the hosted repository's contact mechanisms after maintainer approval.
+O responsável técnico e o canal de contato não estão documentados neste repositório. Use os mecanismos de contato do repositório hospedado após aprovação do mantenedor.
 
-### 48. Additional documentation and references
+### 48. Documentação adicional e referências
 
-- [Architecture](docs/ARCHITECTURE.md)
+- [Arquitetura](docs/ARCHITECTURE.md)
 - [API](docs/API.md)
-- [Database](docs/DATABASE.md)
-- [Local setup](docs/LOCAL_SETUP.md)
-- [Security](docs/SECURITY.md)
-- [Performance](docs/PERFORMANCE.md)
-- [Logging](docs/LOGGING.md)
-- [Operations](docs/OPERATIONS.md)
-- [Testing](docs/TESTING.md)
-- [User interface](docs/UX_UI.md)
-- [Documentation inventory](docs/inventory/INVENTARIO-DOCUMENTACAO.md)
-- [Documentation status](docs/inventory/STATUS-DOCUMENTACAO.md)
+- [Banco de dados](docs/DATABASE.md)
+- [Configuração local](docs/LOCAL_SETUP.md)
+- [Segurança](docs/SECURITY.md)
+- [Desempenho](docs/PERFORMANCE.md)
+- [Logs](docs/LOGGING.md)
+- [Operações](docs/OPERATIONS.md)
+- [Testes](docs/TESTING.md)
+- [Interface do usuário](docs/UX_UI.md)
+- [Inventário da documentação](docs/inventory/INVENTARIO-DOCUMENTACAO.md)
+- [Estado da documentação](docs/inventory/STATUS-DOCUMENTACAO.md)
