@@ -1,0 +1,2312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Network Monitor - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="assets/theme.css?v=8">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="app-sidebar">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">N</div>
+            <div class="brand-copy">
+                <div class="brand-name">Network Monitor</div>
+                <div class="brand-caption">INFRASTRUCTURE · LIVE</div>
+            </div>
+            <button class="icon-button sidebar-collapse" id="sidebar-toggle" type="button" aria-label="Recolher menu" title="Recolher menu">‹</button>
+        </div>
+        <nav id="nav-menu" class="sidebar-nav" aria-label="Navegação principal">
+            <div class="nav-section-label">Visão geral</div>
+            <button class="nav-item active" type="button" data-view="dashboard" title="Dashboard">
+                <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="nav-label">Dashboard</span>
+            </button>
+            <button class="nav-item" type="button" data-view="all-devices" title="Todos os Dispositivos">
+                <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8 9v11"/></svg></span><span class="nav-label">Todos os dispositivos</span>
+            </button>
+            <button class="nav-item" type="button" data-view="hidden-devices" title="Dispositivos Ocultos">
+                <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 4 16 16"/></svg></span><span class="nav-label">Dispositivos ocultos</span>
+            </button>
+            <button class="nav-item" type="button" data-view="cameras" title="Câmeras / CFTV" hidden>
+                <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8.5h11.5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"/><path d="m17.5 12 4.5-2v8l-4.5-2M6 5h8"/></svg></span><span class="nav-label">Câmeras / CFTV</span>
+            </button>
+            <button class="nav-item" type="button" data-view="incidents" title="Incidentes">
+                <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></span><span class="nav-label">Incidentes</span>
+            </button>
+            <details class="nav-group" open>
+                <summary class="nav-section-label category-section-label">Categorias<span aria-hidden="true">⌄</span></summary>
+                <div id="categories-menu"></div>
+            </details>
+        </nav>
+        <div class="sidebar-footer">
+            <span class="sidebar-footer-dot"></span>
+            <span class="nav-label">Monitoramento ativo</span>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <header class="topbar">
+            <div class="topbar-heading">
+                <button class="icon-button mobile-menu-toggle" id="mobile-menu-toggle" type="button" aria-label="Abrir menu">☰</button>
+                <button class="icon-button desktop-menu-toggle" id="desktop-menu-toggle" type="button" aria-label="Recolher menu">‹</button>
+                <div>
+                    <p class="eyebrow">CENTRO DE OPERAÇÕES</p>
+                    <h1 class="page-title" id="page-title">Dashboard</h1>
+                </div>
+            </div>
+            <div class="topbar-search">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+                <input id="global-device-search" type="search" placeholder="Buscar dispositivo ou IP..." aria-label="Buscar dispositivo ou endereço IP">
+                <kbd>Enter</kbd>
+            </div>
+            <div class="topbar-actions">
+                <span class="dashboard-updated" id="dashboard-updated-at">Atualizando...</span>
+                <a class="btn btn-quiet topbar-export" href="api/devices/export.csv" download="network-monitor-devices.csv" title="Exportar inventário CSV">Exportar</a>
+                <div class="live-status"><span class="live-dot"></span><span>Sistema ativo</span></div>
+                <button onclick="openEmailModal()" class="icon-button settings-button" type="button" title="Configurações de Email" aria-label="Configurações de Email">⚙</button>
+                <button class="theme-toggle icon-button" id="theme-toggle" type="button" aria-label="Alternar tema" title="Alternar tema">☀️</button>
+            </div>
+        </header>
+
+        <!-- Dashboard View -->
+        <div id="dashboard" class="view">
+            <div class="page-intro">
+                <div><h2>Visão geral da infraestrutura</h2><p>Acompanhe a saúde e a disponibilidade dos seus dispositivos.</p></div>
+                <div class="page-intro-meta"><span class="live-dot"></span> Atualização automática</div>
+            </div>
+            <div class="stat-grid" id="stats-container">
+                <div class="stat-card stat-total">
+                    <div class="stat-card-top"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span><span class="stat-label">Total de dispositivos</span></div>
+                    <div class="stat-number" id="stat-total">-</div>
+                    <div class="stat-footnote">Equipamentos monitorados</div>
+                </div>
+                <div class="stat-card stat-online">
+                    <div class="stat-card-top"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="stat-label">Dispositivos online</span></div>
+                    <div class="stat-number text-green-500" id="stat-online">-</div>
+                    <div class="stat-footnote">Conectividade normal</div>
+                </div>
+                <div class="stat-card stat-offline">
+                    <div class="stat-card-top"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 21 20H3L12 4Z"/><path d="M12 9v5M12 17h.01"/></svg></span><span class="stat-label">Dispositivos offline</span></div>
+                    <div class="stat-number text-red-500" id="stat-offline">-</div>
+                    <div class="stat-footnote">Requerem atenção</div>
+                </div>
+                <div class="stat-card stat-availability">
+                    <div class="stat-card-top"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v6h-6"/></svg></span><span class="stat-label">Disponibilidade</span></div>
+                    <div class="stat-number text-blue-500" id="stat-percentage">-</div>
+                    <div class="stat-footnote">Dispositivos online / total</div>
+                </div>
+                <div class="stat-card stat-latency">
+                    <div class="stat-card-top"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span class="stat-label">Latência média</span></div>
+                    <div class="stat-number" id="stat-average-response">-</div>
+                    <div class="stat-footnote">Tempo de resposta ICMP</div>
+                </div>
+                <div class="stat-card stat-errors">
+                    <div class="stat-card-top"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 21 20H3L12 4Z"/><path d="M12 9v5M12 17h.01"/></svg></span><span class="stat-label">Dispositivos com erro</span></div>
+                    <div class="stat-number" id="stat-errors">-</div>
+                    <div class="stat-footnote">Falhas reportadas na verificação</div>
+                </div>
+            </div>
+
+            <section class="camera-overview" aria-labelledby="camera-overview-title" hidden>
+                <div class="section-heading">
+                    <div><p class="eyebrow">INVENTÁRIO ESPECIALIZADO</p><h2 id="camera-overview-title">Câmeras / CFTV</h2><p class="muted-copy">Indicadores deste subconjunto; câmeras existentes já estão incluídas no consolidado geral.</p></div>
+                    <button class="btn btn-quiet" type="button" onclick="switchView('cameras')">Abrir módulo</button>
+                </div>
+                <div class="stat-grid camera-stat-grid">
+                    <div class="stat-card stat-total"><div class="stat-card-top"><span class="stat-label">Total de câmeras</span></div><div class="stat-number" id="camera-stat-total">0</div></div>
+                    <div class="stat-card stat-online"><div class="stat-card-top"><span class="stat-label">Câmeras online</span></div><div class="stat-number text-green-500" id="camera-stat-online">0</div></div>
+                    <div class="stat-card stat-errors"><div class="stat-card-top"><span class="stat-label">Falha a confirmar</span></div><div class="stat-number" id="camera-stat-suspect">0</div></div>
+                    <div class="stat-card stat-availability"><div class="stat-card-top"><span class="stat-label">Recuperando</span></div><div class="stat-number" id="camera-stat-recovering">0</div></div>
+                    <div class="stat-card stat-offline"><div class="stat-card-top"><span class="stat-label">Câmeras offline</span></div><div class="stat-number text-red-500" id="camera-stat-offline">0</div></div>
+                    <div class="stat-card stat-errors"><div class="stat-card-top"><span class="stat-label">Câmeras com falha</span></div><div class="stat-number" id="camera-stat-error">0</div></div>
+                    <div class="stat-card stat-total"><div class="stat-card-top"><span class="stat-label">Sem verificação</span></div><div class="stat-number" id="camera-stat-unknown">0</div></div>
+                    <div class="stat-card stat-availability"><div class="stat-card-top"><span class="stat-label">Disponibilidade CFTV</span></div><div class="stat-number text-blue-500" id="camera-stat-availability">0%</div></div>
+                    <div class="stat-card stat-latency"><div class="stat-card-top"><span class="stat-label">Ping médio CFTV</span></div><div class="stat-number" id="camera-stat-latency">0 ms</div></div>
+                </div>
+            </section>
+
+            <section class="dashboard-chart-grid" aria-label="Gráficos de monitoramento">
+                <article class="card analytics-card status-chart-card">
+                    <div class="section-heading"><div><p class="eyebrow">DISPONIBILIDADE ATUAL</p><h2>Status dos dispositivos</h2></div><span class="chart-period">Agora</span></div>
+                    <div class="chart-canvas-wrap chart-doughnut-wrap"><canvas id="status-overview-chart" role="img" aria-label="Gráfico de dispositivos online, offline, erro e sem verificação"></canvas></div>
+                    <div id="status-overview-legend" class="chart-legend"></div>
+                </article>
+                <article class="card analytics-card category-chart-card">
+                    <div class="section-heading"><div><p class="eyebrow">SAÚDE DA INFRAESTRUTURA</p><h2>Disponibilidade por categoria</h2></div><span class="chart-period">Dispositivos</span></div>
+                    <div class="chart-canvas-wrap"><canvas id="category-status-chart" role="img" aria-label="Gráfico de status dos dispositivos por categoria"></canvas></div>
+                </article>
+                <article class="card analytics-card latency-chart-card">
+                    <div class="section-heading"><div><p class="eyebrow">TEMPO DE RESPOSTA</p><h2>Latência por dispositivo</h2></div><span class="chart-period">Último ping</span></div>
+                    <div class="chart-canvas-wrap"><canvas id="latency-overview-chart" role="img" aria-label="Gráfico de latência dos dispositivos monitorados"></canvas></div>
+                </article>
+            </section>
+
+            <section class="dashboard-bottom-grid">
+                <article class="card section-card category-summary-card">
+                    <div class="section-heading"><div><p class="eyebrow">INVENTÁRIO</p><h2>Status por categoria</h2></div><span class="section-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg></span></div>
+                    <div id="categories-stats"></div>
+                </article>
+                <article class="card section-card attention-card">
+                    <div class="section-heading"><div><p class="eyebrow">CENTRO DE ATENÇÃO</p><h2>Dispositivos que precisam de atenção</h2></div><span class="section-heading-icon attention-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 21 20H3L12 4Z"/><path d="M12 9v5M12 17h.01"/></svg></span></div>
+                    <div id="offline-summary" class="offline-summary" aria-live="polite"></div>
+                    <div id="offline-devices" class="offline-device-list"></div>
+                    <button class="btn btn-quiet offline-view-all" id="offline-view-all" type="button" onclick="switchView('all-devices'); document.getElementById('status-filter').value='offline'; document.getElementById('status-filter').dispatchEvent(new Event('change'))">Ver dispositivos offline</button>
+                </article>
+            </section>
+        </div>
+
+        <!-- All Devices View -->
+        <div id="all-devices" class="view" style="display: none;">
+            <div class="page-intro">
+                <div><h2>Todos os dispositivos</h2><p>Lista completa dos equipamentos monitorados.</p></div>
+                <div class="page-intro-meta"><span id="device-count">—</span> dispositivos</div>
+            </div>
+
+            <div class="card">
+                <div class="device-toolbar">
+                    <input type="search" id="search-input" placeholder="Buscar por nome ou endereço IP..." aria-label="Buscar dispositivo">
+                    <select id="category-filter" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option></select>
+                    <select id="status-filter" aria-label="Filtrar por status">
+                        <option value="">Todos os status</option><option value="online">Online</option><option value="offline">Offline</option><option value="error">Erro</option><option value="unknown">Sem verificação</option>
+                    </select>
+                    <div class="toolbar-actions">
+                        <a class="btn btn-quiet" href="api/devices/export.csv" download="network-monitor-devices.csv">Baixar CSV</a>
+                        <button onclick="refreshDevices()" class="btn">
+                            Atualizar
+                        </button>
+                        <button onclick="hideSelectedDevices()" id="hide-selected-btn" 
+                                class="btn btn-danger" style="display: none;">
+                            Ocultar selecionados
+                        </button>
+                    </div>
+                </div>
+
+                <section class="csv-import-panel" aria-label="Importar dispositivos de planilha">
+                    <input type="file" id="csv-file-input" accept=".csv,text/csv" hidden>
+                    <div class="csv-dropzone" id="csv-dropzone" tabindex="0" role="button" aria-controls="csv-file-input" aria-label="Arraste um arquivo CSV para importar ou pressione Enter para escolher">
+                        <span class="csv-upload-icon" aria-hidden="true">↑</span>
+                        <div class="csv-drop-copy"><strong>Arraste e solte a planilha CSV aqui</strong><small>O sistema confere os IPs repetidos antes de adicionar. Limite de 5 MB e 5.000 linhas.</small></div>
+                        <button class="btn btn-quiet" id="csv-select-button" type="button">Escolher arquivo</button>
+                    </div>
+                    <div id="csv-import-status" class="csv-import-status" role="status" aria-live="polite" hidden></div>
+                </section>
+
+                <div class="device-table-wrap">
+                    <div class="device-row device-table-head">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600;">
+                            <input type="checkbox" id="select-all-checkbox">
+                            <span>Selecionar</span>
+                        </label>
+                        <div>Dispositivo</div><div>Categoria</div><div>Status</div><div>Resposta / verificação</div><div>Ações</div>
+                    </div>
+                    <div id="devices-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hidden Devices View -->
+        <div id="hidden-devices" class="view" style="display: none;">
+            <div class="page-intro">
+                <div><h2>Dispositivos ocultos</h2><p>Equipamentos desabilitados da varredura de pings.</p></div>
+                <div class="page-intro-meta">Gerencie dispositivos fora do monitoramento</div>
+            </div>
+
+            <div class="card">
+                <div class="category-toolbar">
+                    <div class="toolbar-actions">
+                        <button onclick="refreshHiddenDevices()" class="btn">
+                            Atualizar
+                        </button>
+                        <button onclick="reactivateSelectedDevices()" id="reactivate-selected-btn" 
+                                class="btn btn-reactivate" style="display: none;">
+                            Reativar selecionados
+                        </button>
+                    </div>
+                </div>
+
+                <div class="device-table-wrap">
+                    <div class="device-row device-table-head">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600;">
+                            <input type="checkbox" id="select-all-hidden-checkbox">
+                            <span>Selecionar</span>
+                        </label>
+                        <div>Dispositivo</div><div>Categoria</div><div>Último status</div><div>Resposta</div><div>Ações</div>
+                    </div>
+                    <div id="hidden-devices-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="cameras" class="view" style="display: none;" hidden>
+            <div class="page-intro">
+                <div><h2>Câmeras / CFTV</h2><p>Inventário de câmeras sincronizado da planilha corporativa e conectado ao monitoramento ICMP existente.</p></div>
+                <div class="page-intro-meta">Ping não confirma disponibilidade do vídeo</div>
+            </div>
+            <div class="stat-grid camera-stat-grid">
+                <div class="stat-card stat-total"><div class="stat-card-top"><span class="stat-label">Total de câmeras</span></div><div class="stat-number" id="camera-page-total">0</div></div>
+                <div class="stat-card stat-online"><div class="stat-card-top"><span class="stat-label">Online</span></div><div class="stat-number text-green-500" id="camera-page-online">0</div></div>
+                <div class="stat-card stat-errors"><div class="stat-card-top"><span class="stat-label">Falha a confirmar</span></div><div class="stat-number" id="camera-page-suspect">0</div></div>
+                <div class="stat-card stat-availability"><div class="stat-card-top"><span class="stat-label">Recuperando</span></div><div class="stat-number" id="camera-page-recovering">0</div></div>
+                <div class="stat-card stat-offline"><div class="stat-card-top"><span class="stat-label">Offline</span></div><div class="stat-number text-red-500" id="camera-page-offline">0</div></div>
+                <div class="stat-card stat-errors"><div class="stat-card-top"><span class="stat-label">Com falha</span></div><div class="stat-number" id="camera-page-error">0</div></div>
+                <div class="stat-card stat-total"><div class="stat-card-top"><span class="stat-label">Sem verificação</span></div><div class="stat-number" id="camera-page-unknown">0</div></div>
+                <div class="stat-card stat-availability"><div class="stat-card-top"><span class="stat-label">Disponibilidade</span></div><div class="stat-number text-blue-500" id="camera-page-availability">0%</div></div>
+                <div class="stat-card stat-latency"><div class="stat-card-top"><span class="stat-label">Ping médio</span></div><div class="stat-number" id="camera-page-latency">0 ms</div></div>
+            </div>
+            <div class="card section-card">
+                <div class="camera-toolbar">
+                    <div class="section-heading"><div><p class="eyebrow">INVENTÁRIO</p><h2>Lista de câmeras</h2></div>
+                        <div class="camera-toolbar-actions">
+                            <details class="camera-column-picker">
+                                <summary>Exibir colunas</summary>
+                                <div class="camera-column-picker-menu" aria-label="Colunas visíveis">
+                                    <label><input type="checkbox" data-camera-column-toggle="location" checked> LOCALIZAÇÃO</label>
+                                    <label><input type="checkbox" data-camera-column-toggle="ip" checked> Endereço IP</label>
+                                    <label><input type="checkbox" data-camera-column-toggle="sector" checked> Setor</label>
+                                    <label><input type="checkbox" data-camera-column-toggle="model" checked> Modelo</label>
+                                    <label><input type="checkbox" data-camera-column-toggle="manufacturer" checked> Fabricante</label>
+                                    <label><input type="checkbox" data-camera-column-toggle="status" checked> Status</label>
+                                    <label><input type="checkbox" data-camera-column-toggle="response" checked> Resposta ICMP</label>
+                                    <label><input type="checkbox" data-camera-column-toggle="last-check" checked> Última verificação</label>
+                                    <label><input type="checkbox" data-camera-column-toggle="last-failure" checked> Última falha</label>
+                                    <label><input type="checkbox" data-camera-column-toggle="observations" checked> Observações</label>
+                                </div>
+                            </details>
+                            <button class="btn" type="button" id="camera-sync-button" onclick="syncCameras()">Sincronizar planilha</button>
+                        </div>
+                    </div>
+                    <p class="camera-sync-message" id="camera-sync-message" role="status" aria-live="polite"></p>
+                    <div class="camera-filters" id="camera-filters">
+                        <label>Nome<input id="camera-filter-name" type="search" placeholder="Pesquisar nome"></label>
+                        <label>IP<input id="camera-filter-ip" type="search" placeholder="Pesquisar IP"></label>
+                        <label>Setor<select id="camera-filter-sector"><option value="">Todos os setores</option></select></label>
+                        <label>Localização<select id="camera-filter-location"><option value="">Todas as localizações</option></select></label>
+                        <label>Fabricante<select id="camera-filter-manufacturer"><option value="">Todos os fabricantes</option></select></label>
+                        <label>Status<select id="camera-filter-status"><option value="">Todos os status</option><option value="online">Online</option><option value="suspect">Falha a confirmar</option><option value="recovering">Recuperando</option><option value="offline">Offline</option><option value="error">Com falha</option><option value="unknown">Sem verificação</option></select></label>
+                    </div>
+                    <div class="camera-table-wrap">
+                        <table class="camera-table">
+                            <thead><tr>
+                                <th data-camera-column="location">LOCALIZAÇÃO</th><th data-camera-column="ip">Endereço IP</th><th data-camera-column="sector">Setor</th><th data-camera-column="model">Modelo</th><th data-camera-column="manufacturer">Fabricante</th><th data-camera-column="status">Status</th><th data-camera-column="response">Resposta ICMP</th><th data-camera-column="last-check">Última verificação</th><th data-camera-column="last-failure">Última falha</th><th data-camera-column="observations">Observações</th>
+                            </tr></thead>
+                            <tbody id="camera-list"><tr><td class="empty-state" colspan="10">Carregando câmeras…</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div id="camera-list-count" class="camera-list-count"></div>
+                </div>
+            </div>
+            <div class="card section-card">
+                <div class="section-heading"><div><p class="eyebrow">AUDITORIA</p><h2>Histórico de sincronização</h2></div></div>
+                <p class="muted-copy">A planilha original é somente leitura; macros não são executadas. A rotina não apaga câmeras removidas da fonte.</p>
+                <div id="camera-sync-history" class="camera-history"></div>
+            </div>
+        </div>
+
+        <div id="incidents" class="view" style="display: none;">
+            <div class="page-intro">
+                <div><h2>Incidentes</h2><p>Falhas confirmadas e recuperações registradas pelo monitoramento.</p></div>
+                <div class="page-intro-meta">Dados operacionais reais</div>
+            </div>
+            <div class="card section-card incident-panel">
+                <div class="section-heading">
+                    <div><p class="eyebrow">EVENTOS DE INFRAESTRUTURA</p><h2>Histórico de incidentes</h2></div>
+                    <div class="incident-toolbar">
+                        <label for="incident-status-filter">Status</label>
+                        <select id="incident-status-filter">
+                            <option value="active">Ativos</option>
+                            <option value="resolved">Resolvidos</option>
+                            <option value="all">Todos</option>
+                        </select>
+                        <button class="btn btn-quiet" type="button" id="incident-refresh-button">Atualizar</button>
+                    </div>
+                </div>
+                <div class="incident-table-wrap">
+                    <table class="incident-table">
+                        <thead><tr><th>Dispositivo</th><th>Categoria</th><th>Tipo</th><th>Prioridade</th><th>Início</th><th>Recuperação</th><th>Duração</th><th>Avisos</th></tr></thead>
+                        <tbody id="incident-list"><tr><td class="empty-state" colspan="8">Carregando incidentes…</td></tr></tbody>
+                    </table>
+                </div>
+                <p id="incident-list-count" class="incident-list-count" aria-live="polite"></p>
+            </div>
+        </div>
+
+        <!-- Category Views (dynamic) -->
+        <div id="category-views"></div>
+    </div>
+
+    <!-- Email Configuration Modal -->
+    <div id="email-modal" class="modal">
+        <div class="modal-content email-modal-content">
+            <div class="modal-header">
+                <span id="email-modal-title">⚙️ Configuração de Email SMTP</span>
+                <button class="close-btn" onclick="closeEmailModal()">✕</button>
+            </div>
+            <div id="email-modal-body" class="email-modal-body">
+                <div class="email-modal-scroll">
+                    <!-- Email Configuration -->
+                    <div class="settings-panel">
+                        <div class="settings-panel-heading">
+                            <h3 class="settings-panel-title">📧 Configuração SMTP</h3>
+                            <button onclick="toggleEditMode()" id="edit-toggle-btn" class="config-btn config-btn-primary">
+                                ✏️ Editar
+                            </button>
+                        </div>
+                        
+                        <div id="edit-indicator" class="edit-mode-indicator" style="display: none;">
+                            ⚠️ Modo de Edição
+                        </div>
+                        
+                        <!-- SMTP Server -->
+                        <div class="config-field">
+                            <label class="config-label">Servidor SMTP:</label>
+                            <div id="smtp-server-view" class="config-value">-</div>
+                            <input type="text" id="smtp-server-input" class="config-input" style="display: none;" placeholder="Ex: smtplw.com.br">
+                        </div>
+
+                        <!-- SMTP Port -->
+                        <div class="config-field">
+                            <label class="config-label">Porta SMTP:</label>
+                            <div id="smtp-port-view" class="config-value">-</div>
+                            <input type="number" id="smtp-port-input" class="config-input" style="display: none;" placeholder="Ex: 587">
+                        </div>
+
+                        <!-- SMTP Protocol -->
+                        <div class="config-field">
+                            <label class="config-label">Protocolo:</label>
+                            <div id="smtp-protocol-view" class="config-value">-</div>
+                            <select id="smtp-protocol-input" class="config-input" style="display: none;">
+                                <option value="TLS">TLS</option>
+                                <option value="SSL">SSL</option>
+                                <option value="NONE">Sem TLS (não recomendado)</option>
+                            </select>
+                        </div>
+
+                        <!-- SMTP Username -->
+                        <div class="config-field">
+                            <label class="config-label">Usuário SMTP:</label>
+                            <div id="smtp-username-view" class="config-value">-</div>
+                            <input type="text" id="smtp-username-input" class="config-input" style="display: none;" placeholder="Usuário SMTP local">
+                        </div>
+
+                        <!-- SMTP Password -->
+                        <div class="config-field">
+                            <label class="config-label">Senha SMTP:</label>
+                            <div id="smtp-password-view" class="config-value">••••••••</div>
+                            <input type="password" id="smtp-password-input" class="config-input" style="display: none;" placeholder="Senha SMTP">
+                        </div>
+
+                        <div class="config-field">
+                            <label class="config-label">Enviar relatório diário:</label>
+                            <div id="email-enabled-view" class="config-value">-</div>
+                            <input type="checkbox" id="email-enabled-input" style="display: none;">
+                        </div>
+
+                        <div class="config-field">
+                            <label class="config-label">Horário diário:</label>
+                            <div id="email-schedule-input-view" class="config-value">-</div>
+                            <div id="email-schedule-input" style="display: none;">
+                                <input type="number" id="schedule-hour-input" min="0" max="23" aria-label="Hora do relatório" style="width: 80px;">
+                                :
+                                <input type="number" id="schedule-minute-input" min="0" max="59" aria-label="Minuto do relatório" style="width: 80px;">
+                            </div>
+                        </div>
+
+                        <!-- Email From -->
+                        <div class="config-field">
+                            <label class="config-label">Email Remetente:</label>
+                            <div id="email-from-view" class="config-value">-</div>
+                            <input type="email" id="email-from-input" class="config-input" style="display: none;" placeholder="Ex: monitor@example.test">
+                        </div>
+
+                        <!-- Email From Name -->
+                        <div class="config-field">
+                            <label class="config-label">Nome do Remetente:</label>
+                            <div id="email-from-name-view" class="config-value">-</div>
+                            <input type="text" id="email-from-name-input" class="config-input" style="display: none;" placeholder="Ex: Network Monitor">
+                        </div>
+
+                        <!-- Email To -->
+                        <div class="config-field">
+                            <label class="config-label">Email Destinatário:</label>
+                            <div id="email-to-view" class="config-value">-</div>
+                            <input type="email" id="email-to-input" class="config-input" style="display: none;" placeholder="Ex: operator@example.test">
+                        </div>
+
+                        <!-- Action Buttons (Edit Mode) -->
+                        <div class="edit-buttons" id="edit-buttons" style="display: none;">
+                            <button onclick="saveEmailConfig()" class="config-btn config-btn-primary">
+                                💾 Salvar Configurações
+                            </button>
+                            <button onclick="cancelEditMode()" class="config-btn config-btn-secondary">
+                                ✕ Cancelar
+                            </button>
+                            <button onclick="confirmResetConfig()" class="config-btn config-btn-danger">
+                                🔄 Resetar Padrão
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Scheduler Status -->
+                    <div class="settings-panel">
+                        <h3 class="settings-panel-title">📅 Agendamento</h3>
+                        <div class="settings-grid">
+                            <div>
+                                <div class="settings-field-label">Horário de Envio:</div>
+                                <div id="email-schedule-view" class="settings-field-value">-</div>
+                            </div>
+                            <div>
+                                <div class="settings-field-label">Status do Scheduler:</div>
+                                <div id="scheduler-status" class="settings-field-value scheduler-status">
+                                    <span class="spinner scheduler-spinner"></span>
+                                    <span>Carregando...</span>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="settings-field-label">Próxima Execução:</div>
+                                <div id="next-run-time" class="settings-field-value settings-monospace">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-panel">
+                        <div class="settings-panel-heading">
+                            <h3 class="settings-panel-title">🛠️ Monitoramento ICMP</h3>
+                            <button class="config-btn config-btn-primary" id="monitor-settings-save" type="button" onclick="saveMonitorSettings()">Salvar limites</button>
+                        </div>
+                        <p class="muted-copy">Os limites entram em vigor no próximo ping. Alterações são salvas no banco e não afetam as configurações de email.</p>
+                        <div class="monitor-settings-grid">
+                            <label>Pacotes por tentativa<input id="monitor-packets" type="number" min="1" max="10" step="1" required></label>
+                            <label>Tentativas sem resposta<input id="monitor-attempts" type="number" min="1" max="5" step="1" required></label>
+                            <label>Intervalo entre tentativas (ms)<input id="monitor-retry-interval" type="number" min="0" max="30000" step="50" required></label>
+                            <label>Falhas para confirmar offline<input id="monitor-failure-threshold" type="number" min="1" max="10" step="1" required></label>
+                            <label>Respostas para confirmar recuperação<input id="monitor-recovery-threshold" type="number" min="1" max="10" step="1" required></label>
+                            <label>Verificações degradadas para alerta<input id="monitor-instability-threshold" type="number" min="2" max="20" step="1" required></label>
+                            <label>Perda para considerar degradado (%)<input id="monitor-packet-loss-threshold" type="number" min="1" max="100" step="0.5" required></label>
+                            <label>Latência para considerar degradado (ms)<input id="monitor-latency-threshold" type="number" min="1" max="60000" step="1" required></label>
+                            <label>Máximo de pings simultâneos<input id="monitor-concurrency" type="number" min="1" max="64" step="1" required></label>
+                        </div>
+                        <div class="settings-message" id="monitor-settings-status" role="status" aria-live="polite" hidden></div>
+                    </div>
+
+                    <!-- Email Status -->
+                    <div class="settings-panel">
+                        <h3 class="settings-panel-title">✅ Status da Conexão</h3>
+                        <div class="settings-grid">
+                            <button onclick="testSMTPConnection()" id="test-smtp-btn">
+                                🔗 Testar Conexão SMTP
+                            </button>
+                            <div id="smtp-status" class="settings-message" style="display: none;">
+                                -
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Send Report Manually -->
+                    <div class="settings-panel">
+                        <h3 class="settings-panel-title">📨 Enviar Relatório</h3>
+                        <button onclick="sendReportNow()" id="send-report-btn">
+                            📊 Enviar Relatório Agora
+                        </button>
+                        <div id="send-report-status" class="settings-message report-message" style="display: none;">
+                            -
+                        </div>
+                    </div>
+
+                    <!-- Jobs Status -->
+                    <div class="settings-panel">
+                        <h3 class="settings-panel-title">⏰ Tarefas Agendadas</h3>
+                        <div id="jobs-list" class="settings-grid">
+                            <div class="settings-loading">Carregando...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Device Detail Modal -->
+    <div id="device-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="modal-title"></span>
+                <button class="close-btn" onclick="closeModal()">✕</button>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const appBasePath = window.location.pathname
+            .replace(/\/(?:index\.php)?$/, '')
+            .replace(/\/+$/, '');
+        const API_URL = `${window.location.origin}${appBasePath}/api`;
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[character]);
+        }
+        function parseTimestamp(value, isUtc = false) {
+            if (!value) return null;
+            const normalized = String(value).replace(' ', 'T');
+            const includesTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(normalized);
+            return new Date(isUtc && !includesTimezone ? `${normalized}Z` : normalized);
+        }
+
+        function formatTimestamp(value, isUtc = false, options = undefined) {
+            const date = parseTimestamp(value, isUtc);
+            return date && Number.isFinite(date.getTime())
+                ? date.toLocaleString('pt-BR', options)
+                : String(value || '—');
+        }
+        let currentView = 'dashboard';
+        let darkMode = localStorage.getItem('darkMode') !== 'false';
+        let allDevices = [];
+        let categories = [];
+        let refreshTimer = null;
+        let refreshIntervalMs = 30000;
+        let refreshInProgress = false;
+        let deviceHistoryChart = null;
+        let dashboardCharts = {};
+        let dashboardCategories = {};
+        let cameraFilterTimer = null;
+        let incidentStatus = 'active';
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadDashboard();
+            setupNavigation();
+            setupAutoRefresh();
+            setupSearch();
+            setupSidebar();
+            setupCsvImport();
+            setupCameraFilters();
+            setupCameraColumnPicker();
+            document.getElementById('incident-status-filter').addEventListener('change', event => {
+                incidentStatus = event.target.value;
+                loadIncidents();
+            });
+            document.getElementById('incident-refresh-button').addEventListener('click', loadIncidents);
+        });
+
+        function initTheme() {
+            if (darkMode) {
+                document.body.classList.add('dark-mode');
+                document.getElementById('theme-toggle').textContent = '☀️';
+            }
+
+            document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+        }
+
+        function toggleTheme() {
+            darkMode = !darkMode;
+            localStorage.setItem('darkMode', darkMode);
+            
+            if (darkMode) {
+                document.body.classList.add('dark-mode');
+                document.getElementById('theme-toggle').textContent = '☀️';
+            } else {
+                document.body.classList.remove('dark-mode');
+                document.getElementById('theme-toggle').textContent = '🌙';
+            }
+            renderDashboardCharts(allDevices, dashboardCategories);
+        }
+
+        function updatePageTitle(viewName) {
+            const title = viewName === 'dashboard' ? 'Dashboard'
+                : viewName === 'all-devices' ? 'Todos os dispositivos'
+                : viewName === 'hidden-devices' ? 'Dispositivos ocultos'
+                : viewName === 'cameras' ? 'Câmeras / CFTV'
+                : viewName === 'incidents' ? 'Incidentes'
+                : categories.find(category => `category-${category.toLowerCase().replace(/\s+/g, '-')}` === viewName) || 'Categoria';
+            document.getElementById('page-title').textContent = title;
+        }
+
+        function statusLabel(status) {
+            return ({
+                online: 'Online',
+                suspect: 'Falha a confirmar',
+                recovering: 'Recuperando',
+                offline: 'Offline',
+                error: 'Erro',
+                unknown: 'Sem verificação'
+            })[status] || status;
+        }
+
+        async function loadCategories() {
+            try {
+                const response = await fetch(`${API_URL}/categories`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                categories = Object.keys(data.categories);
+                
+                renderCategoryMenu();
+                createCategoryViews();
+            } catch (error) {
+                console.error('Erro ao carregar categorias:', error);
+            }
+        }
+
+        function renderCategoryMenu() {
+            const menu = document.getElementById('categories-menu');
+            menu.innerHTML = categories.map(cat => 
+                `<button class="nav-item category-nav-item" type="button" data-view="category-${cat.toLowerCase().replace(/\s+/g, '-')}" title="${escapeHtml(cat)}"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8.5 12 4l7 4.5v7L12 20l-7-4.5v-7Z"/><path d="m5.5 8.8 6.5 4 6.5-4M12 13v6.5M8.5 6.3l7 4.2"/></svg></span><span class="nav-label">${escapeHtml(cat)}</span></button>`
+            ).join('');
+
+            menu.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => switchView(item.dataset.view));
+            });
+        }
+
+        function createCategoryViews() {
+            const container = document.getElementById('category-views');
+            container.innerHTML = categories.map(cat => {
+                const viewId = `category-${cat.toLowerCase().replace(/\s+/g, '-')}`;
+                const safeCat = cat.toLowerCase().replace(/\s+/g, '-');
+                return `
+                    <div id="${viewId}" class="view" style="display: none;">
+                        <div class="page-intro">
+                            <div><h2>${escapeHtml(cat)}</h2><p>Monitoramento da categoria ${escapeHtml(cat)}.</p></div>
+                        </div>
+                        <div class="card section-card">
+                            <div class="category-toolbar">
+                                <div id="category-stats-${safeCat}"></div>
+                                <div class="toolbar-actions">
+                                    <button onclick="refreshCategory('${cat}')" class="btn">
+                                        Atualizar
+                                    </button>
+                                    <button onclick="hideSelectedDevices()" id="hide-selected-btn-category-${safeCat}" 
+                                            class="btn btn-danger" style="display: none;">
+                                        Ocultar selecionados
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="device-table-wrap">
+                                <div class="device-row device-table-head">
+                                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600;">
+                                        <input type="checkbox" id="select-all-category-${safeCat}">
+                                        <span>Selecionar</span>
+                                    </label>
+                                    <div>Dispositivo</div><div>Categoria</div><div>Status</div><div>Resposta / verificação</div><div>Ações</div>
+                                </div>
+                                <div id="devices-${safeCat}"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setupNavigation() {
+            document.getElementById('nav-menu').querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    switchView(item.dataset.view);
+                });
+            });
+        }
+
+        function switchView(viewName) {
+            if (viewName === 'cameras') return;
+
+            // Atualizar navegação
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.view === viewName) {
+                    item.classList.add('active');
+                }
+            });
+
+            // Atualizar views
+            document.querySelectorAll('.view').forEach(view => {
+                view.style.display = 'none';
+            });
+
+            const viewElement = document.getElementById(viewName);
+            if (viewElement) {
+                viewElement.style.display = 'block';
+                currentView = viewName;
+                updatePageTitle(viewName);
+                document.body.classList.remove('sidebar-open');
+
+                // Carregar dados específicos
+                if (viewName.startsWith('category-')) {
+                    const category = categories.find(c => 
+                        `category-${c.toLowerCase().replace(/\s+/g, '-')}` === viewName
+                    );
+                    if (category) loadCategoryDevices(category);
+                } else if (viewName === 'all-devices') {
+                    loadAllDevices();
+                } else if (viewName === 'cameras') {
+                    loadCameras();
+                } else if (viewName === 'incidents') {
+                    loadIncidents();
+                }
+            }
+        }
+
+        async function loadIncidents() {
+            const list = document.getElementById('incident-list');
+            list.innerHTML = '<tr><td class="empty-state" colspan="8">Carregando incidentes…</td></tr>';
+            try {
+                const params = new URLSearchParams({ status: incidentStatus });
+                const response = await fetch(`${API_URL}/incidents?${params}`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                const rows = (data.incidents || []).map(incident => {
+                    const startedAt = formatTimestamp(incident.started_at, true);
+                    const resolvedAt = incident.resolved_at ? formatTimestamp(incident.resolved_at, true) : '—';
+                    const duration = Number(incident.duration_seconds);
+                    const durationLabel = Number.isFinite(duration) && duration >= 0
+                        ? `${Math.floor(duration / 3600)}h ${Math.floor((duration % 3600) / 60)}min`
+                        : incident.status === 'active' ? 'Em andamento' : '—';
+                    const statusLabel = incident.type === 'offline' ? 'Offline'
+                        : incident.type === 'recovered' ? 'Recuperação'
+                        : incident.type === 'instability' ? 'Instabilidade' : incident.type;
+                    const incidentStatusClass = incident.type === 'offline' ? 'offline'
+                        : incident.type === 'recovered' ? 'online' : 'error';
+                    return `<tr>
+                        <td data-label="Dispositivo"><button class="camera-detail-link" type="button" onclick="showDeviceDetails(${escapeHtml(JSON.stringify(incident.device_ip))})">${escapeHtml(incident.device_name)}</button><small class="incident-ip">${escapeHtml(incident.device_ip)}</small></td>
+                        <td data-label="Categoria">${escapeHtml(incident.category)}</td>
+                        <td data-label="Tipo"><span class="status-badge status-${incidentStatusClass}">${escapeHtml(statusLabel)}</span></td>
+                        <td data-label="Prioridade"><span class="incident-priority incident-priority-${escapeHtml(incident.priority)}">${escapeHtml(incident.priority)}</span></td>
+                        <td data-label="Início">${escapeHtml(startedAt)}</td>
+                        <td data-label="Recuperação">${escapeHtml(resolvedAt)}</td>
+                        <td data-label="Duração">${escapeHtml(durationLabel)}</td>
+                        <td data-label="Avisos">${Number(incident.notifications_sent || 0)} / ${Number(incident.notification_count || 0)}</td>
+                    </tr>`;
+                }).join('');
+                list.innerHTML = rows || '<tr><td class="empty-state" colspan="8">Nenhum incidente encontrado para este filtro.</td></tr>';
+                document.getElementById('incident-list-count').textContent = `${data.total || 0} incidente(s) exibido(s)`;
+            } catch (error) {
+                console.error('Erro ao carregar incidentes:', error);
+                list.innerHTML = '<tr><td class="empty-state" colspan="8">Não foi possível carregar os incidentes.</td></tr>';
+                document.getElementById('incident-list-count').textContent = '';
+            }
+        }
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch(`${API_URL}/dashboard`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                const stats = data.stats;
+                updateCameraStats(data.camera_stats || {});
+                const categoriesData = { categories: data.categories };
+                allDevices = data.devices;
+                dashboardCategories = categoriesData.categories || {};
+                categories = Object.keys(categoriesData.categories);
+                renderCategoryMenu();
+                createCategoryViews();
+                setupAutoRefresh(data.refresh_interval_ms);
+                updatePageTitle(currentView);
+                const categoryFilter = document.getElementById('category-filter');
+                if (categoryFilter) {
+                    const selectedCategory = categoryFilter.value;
+                    categoryFilter.innerHTML = '<option value="">Todas as categorias</option>' +
+                        categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('');
+                    categoryFilter.value = selectedCategory;
+                }
+
+                // Atualizar estatísticas
+                document.getElementById('stat-total').textContent = stats.total_devices || 0;
+                document.getElementById('stat-online').textContent = stats.online || 0;
+                document.getElementById('stat-offline').textContent = stats.offline || 0;
+                document.getElementById('stat-percentage').textContent = stats.percentage_online + '%';
+                document.getElementById('stat-average-response').textContent =
+                    `${Number(stats.average_response_time_ms || 0).toFixed(2)} ms`;
+                document.getElementById('stat-errors').textContent =
+                    allDevices.filter(device => device.current_status === 'error').length;
+                const updatedAt = data.timestamp ? new Date(data.timestamp) : new Date();
+                document.getElementById('dashboard-updated-at').textContent =
+                    `Atualizado ${updatedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+                document.getElementById('dashboard-updated-at').title =
+                    `Última atualização: ${updatedAt.toLocaleString('pt-BR')}`;
+
+                // Atualizar categorias
+                const categoriesHtml = Object.entries(categoriesData.categories).map(([cat, categoryData]) => {
+                    const categoryDevices = allDevices.filter(device => device.category === cat);
+                    const onlineCount = categoryDevices.filter(device => device.current_status === 'online').length;
+                    const offlineCount = categoryDevices.filter(device => device.current_status === 'offline').length;
+                    const errorCount = categoryDevices.filter(device => device.current_status === 'error').length;
+                    const unknownCount = categoryDevices.filter(device => !['online', 'offline', 'error'].includes(device.current_status)).length;
+                    const availability = categoryData.total ? Math.round(onlineCount * 100 / categoryData.total) : 0;
+                    return `
+                    <button class="category-card" type="button" onclick="switchView('category-${cat.toLowerCase().replace(/\s+/g, '-')}')">
+                        <span class="category-card-main"><span class="category-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8.5 12 4l7 4.5v7L12 20l-7-4.5v-7Z"/><path d="m5.5 8.8 6.5 4 6.5-4M12 13v6.5M8.5 6.3l7 4.2"/></svg></span><span><strong>${escapeHtml(cat)}</strong><small>${categoryData.total} dispositivos</small></span></span>
+                        <span class="category-card-metrics"><span class="status-badge status-online">${onlineCount} online</span><span class="status-badge status-offline">${offlineCount} offline</span><span class="status-badge status-error">${errorCount} erro</span>${unknownCount ? `<span class="status-badge status-unknown">${unknownCount} sem verificação</span>` : ''}</span>
+                        <span class="category-availability"><span>${availability}% disponível</span><span class="availability-track"><span style="width: ${availability}%"></span></span></span>
+                        <span class="category-arrow" aria-hidden="true">→</span>
+                    </button>`;
+                }).join('');
+                document.getElementById('categories-stats').innerHTML = categoriesHtml || '<p>Nenhuma categoria encontrada</p>';
+
+                renderDashboardCharts(allDevices, dashboardCategories);
+                renderOfflineDevices(allDevices);
+
+            } catch (error) {
+                console.error('Erro ao carregar dashboard:', error);
+            }
+        }
+
+        function renderDashboardCharts(devices, categoryData) {
+            if (!window.Chart) {
+                document.querySelectorAll('.analytics-card').forEach(card => {
+                    const canvas = card.querySelector('canvas');
+                    if (canvas) canvas.hidden = true;
+                    let message = card.querySelector('.chart-unavailable');
+                    if (!message) {
+                        message = document.createElement('p');
+                        message.className = 'chart-unavailable';
+                        message.textContent = 'Gráficos indisponíveis; os indicadores e a lista continuam atualizados.';
+                        card.appendChild(message);
+                    }
+                });
+                return;
+            }
+
+            const styles = getComputedStyle(document.body);
+            const colors = {
+                online: styles.getPropertyValue('--online').trim(),
+                offline: styles.getPropertyValue('--offline').trim(),
+                error: styles.getPropertyValue('--warning').trim(),
+                unknown: styles.getPropertyValue('--text-faint').trim(),
+                accent: styles.getPropertyValue('--accent').trim(),
+                border: styles.getPropertyValue('--border').trim(),
+                muted: styles.getPropertyValue('--text-muted').trim()
+            };
+            const counts = {
+                online: devices.filter(device => device.current_status === 'online').length,
+                offline: devices.filter(device => device.current_status === 'offline').length,
+                error: devices.filter(device => device.current_status === 'error').length,
+                unknown: devices.filter(device => !['online', 'offline', 'error'].includes(device.current_status)).length
+            };
+            const legendItems = [
+                ['Online', counts.online, colors.online],
+                ['Offline', counts.offline, colors.offline],
+                ['Erro', counts.error, colors.error],
+                ['Sem verificação', counts.unknown, colors.unknown]
+            ];
+            document.getElementById('status-overview-legend').innerHTML = legendItems.map(([label, count, color]) => `
+                <span class="chart-legend-item"><i style="--legend-color:${color}"></i><span>${label}</span><strong>${count}</strong></span>
+            `).join('');
+
+            const categoryLabels = Object.keys(categoryData);
+            const byCategory = status => categoryLabels.map(category =>
+                devices.filter(device => device.category === category && device.current_status === status).length
+            );
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 250 },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { backgroundColor: '#111827', titleColor: '#f8fafc', bodyColor: '#cbd5e1', padding: 10, cornerRadius: 8 }
+                }
+            };
+            const updateChart = (key, canvasId, config) => {
+                const canvas = document.getElementById(canvasId);
+                if (!canvas) return;
+                if (dashboardCharts[key]) {
+                    dashboardCharts[key].destroy();
+                }
+                dashboardCharts[key] = new Chart(canvas, config);
+            };
+            const gridColor = colors.border;
+            const tickColor = colors.muted;
+
+            updateChart('status', 'status-overview-chart', {
+                type: 'doughnut',
+                data: {
+                    labels: ['Online', 'Offline', 'Erro', 'Sem verificação'],
+                    datasets: [{
+                        data: [counts.online, counts.offline, counts.error, counts.unknown],
+                        backgroundColor: [colors.online, colors.offline, colors.error, colors.unknown],
+                        borderColor: styles.getPropertyValue('--surface').trim(),
+                        borderWidth: 3,
+                        hoverOffset: 5
+                    }]
+                },
+                options: { ...chartOptions, cutout: '76%', plugins: { ...chartOptions.plugins, tooltip: { ...chartOptions.plugins.tooltip } } },
+                plugins: [{
+                    id: 'statusCenterLabel',
+                    afterDraw(chart) {
+                        const { ctx, chartArea } = chart;
+                        if (!chartArea) return;
+                        ctx.save();
+                        ctx.textAlign = 'center';
+                        ctx.fillStyle = colors.muted;
+                        ctx.font = '600 11px Inter, sans-serif';
+                        ctx.fillText('DISPOSITIVOS', (chartArea.left + chartArea.right) / 2, (chartArea.top + chartArea.bottom) / 2 - 5);
+                        ctx.fillStyle = styles.getPropertyValue('--text').trim();
+                        ctx.font = '700 22px Inter, sans-serif';
+                        ctx.fillText(String(devices.length), (chartArea.left + chartArea.right) / 2, (chartArea.top + chartArea.bottom) / 2 + 20);
+                        ctx.restore();
+                    }
+                }]
+            });
+
+            updateChart('category', 'category-status-chart', {
+                type: 'bar',
+                data: {
+                    labels: categoryLabels,
+                    datasets: [
+                        { label: 'Online', data: byCategory('online'), backgroundColor: colors.online, borderRadius: 4, borderSkipped: false },
+                        { label: 'Offline', data: byCategory('offline'), backgroundColor: colors.offline, borderRadius: 4, borderSkipped: false },
+                        { label: 'Erro', data: byCategory('error'), backgroundColor: colors.error, borderRadius: 4, borderSkipped: false },
+                        { label: 'Sem verificação', data: byCategory('unknown'), backgroundColor: colors.unknown, borderRadius: 4, borderSkipped: false }
+                    ]
+                },
+                options: {
+                    ...chartOptions,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, precision: 0 } },
+                        y: { stacked: true, grid: { display: false }, ticks: { color: tickColor, autoSkip: false } }
+                    },
+                    plugins: { ...chartOptions.plugins, tooltip: { ...chartOptions.plugins.tooltip, mode: 'index', intersect: false } }
+                }
+            });
+
+            const latencyDevices = devices
+                .filter(device => device.current_status === 'online'
+                    && device.last_response_time !== null
+                    && device.last_response_time !== undefined
+                    && Number.isFinite(Number(device.last_response_time)))
+                .sort((left, right) => Number(right.last_response_time) - Number(left.last_response_time))
+                .slice(0, 8)
+                .reverse();
+            updateChart('latency', 'latency-overview-chart', {
+                type: 'bar',
+                data: {
+                    labels: latencyDevices.map(device => device.device_name),
+                    datasets: [{
+                        label: 'Latência (ms)',
+                        data: latencyDevices.map(device => Number(device.last_response_time)),
+                        backgroundColor: latencyDevices.map(device =>
+                            Number(device.last_response_time) >= 100 ? colors.error
+                                : Number(device.last_response_time) >= 30 ? colors.warning || '#f59e0b'
+                                : colors.accent
+                        ),
+                        borderRadius: 4,
+                        barThickness: 12
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor }, title: { display: true, text: 'ms', color: tickColor } },
+                        y: { grid: { display: false }, ticks: { color: tickColor, autoSkip: false } }
+                    },
+                    plugins: { ...chartOptions.plugins, tooltip: { ...chartOptions.plugins.tooltip, callbacks: { label: context => `${Number(context.raw).toFixed(2)} ms` } } }
+                }
+            });
+        }
+
+        function renderOfflineDevices(devices) {
+            const groups = [
+                { status: 'offline', title: 'Sem resposta', description: 'Falha de conectividade ICMP' },
+                { status: 'error', title: 'Falha na verificação', description: 'O monitor não conseguiu concluir o ping' },
+                { status: 'unknown', title: 'Sem verificação', description: 'Aguardando a primeira coleta' }
+            ];
+            const attentionDevices = devices.filter(device => device.current_status !== 'online');
+            document.getElementById('offline-summary').innerHTML = groups.map(group => {
+                const count = attentionDevices.filter(device =>
+                    group.status === 'unknown'
+                        ? !['online', 'offline', 'error'].includes(device.current_status)
+                        : device.current_status === group.status
+                ).length;
+                return `<span class="offline-summary-chip is-${group.status}"><strong>${count}</strong><small>${group.title}</small></span>`;
+            }).join('');
+
+            const html = groups.map(group => {
+                const matchingDevices = attentionDevices
+                    .filter(device => group.status === 'unknown'
+                        ? !['online', 'offline', 'error'].includes(device.current_status)
+                        : device.current_status === group.status)
+                    .sort((left, right) => {
+                        if (!left.last_check) return -1;
+                        if (!right.last_check) return 1;
+                        return parseTimestamp(left.last_check, Boolean(left.last_check_is_utc))
+                            - parseTimestamp(right.last_check, Boolean(right.last_check_is_utc));
+                    });
+                if (!matchingDevices.length) return '';
+                return `
+                    <section class="offline-group offline-group-${group.status}">
+                        <div class="offline-group-heading"><div><strong>${group.title}</strong><small>${group.description}</small></div><span>${matchingDevices.length}</span></div>
+                        ${matchingDevices.map(device => {
+                            const ipArgument = escapeHtml(JSON.stringify(device.device_ip));
+                            const lastCheck = device.last_check
+                                ? formatTimestamp(device.last_check, Boolean(device.last_check_is_utc))
+                                : 'Nunca verificado';
+                            return `
+                                <button class="offline-row" type="button" onclick="showDeviceDetails(${ipArgument})">
+                                    <span class="offline-indicator"></span>
+                                    <span class="offline-device-name"><strong>${escapeHtml(device.device_name)}</strong><small>${escapeHtml(device.device_ip)} · ${escapeHtml(device.category)} · ${escapeHtml(lastCheck)}</small></span>
+                                    <span class="status-badge status-${escapeHtml(device.current_status)}">${escapeHtml(statusLabel(device.current_status))}</span>
+                                    <span class="offline-row-arrow" aria-hidden="true">›</span>
+                                </button>`;
+                        }).join('')}
+                    </section>`;
+            }).join('');
+            document.getElementById('offline-devices').innerHTML = html || '<p class="empty-state offline-all-clear"><span aria-hidden="true">✓</span> Todos os dispositivos monitorados estão online.</p>';
+            document.getElementById('offline-view-all').hidden = attentionDevices.length === 0;
+        }
+
+        async function loadAllDevices() {
+            try {
+                const response = await fetch(`${API_URL}/devices`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                renderDevicesList(data.devices, 'devices-list', 'select-all-checkbox');
+                
+                // Adicionar listeners para checkboxes
+                setupDeviceSelectionListeners('select-all-checkbox');
+            } catch (error) {
+                console.error('Erro ao carregar dispositivos:', error);
+            }
+        }
+
+        function updateCameraStats(stats, prefix = 'camera-stat') {
+                document.getElementById(`${prefix}-total`).textContent = stats.total || 0;
+                document.getElementById(`${prefix}-online`).textContent = stats.online || 0;
+                document.getElementById(`${prefix}-suspect`).textContent = stats.suspect || 0;
+                document.getElementById(`${prefix}-recovering`).textContent = stats.recovering || 0;
+                document.getElementById(`${prefix}-offline`).textContent = stats.offline || 0;
+                document.getElementById(`${prefix}-error`).textContent = stats.error || 0;
+                document.getElementById(`${prefix}-unknown`).textContent = stats.unknown || 0;
+                document.getElementById(`${prefix}-availability`).textContent = `${Number(stats.percentage_online || 0)}%`;
+                document.getElementById(`${prefix}-latency`).textContent = stats.average_response_time_ms === null || stats.average_response_time_ms === undefined
+                    ? '—'
+                    : `${Number(stats.average_response_time_ms).toFixed(2)} ms`;
+            }
+
+        function setupCameraFilters() {
+                const textFilters = ['camera-filter-name', 'camera-filter-ip'];
+                textFilters.forEach(id => document.getElementById(id).addEventListener('input', () => {
+                    clearTimeout(cameraFilterTimer);
+                    cameraFilterTimer = setTimeout(loadCameras, 250);
+                }));
+                ['camera-filter-sector', 'camera-filter-location', 'camera-filter-manufacturer', 'camera-filter-status']
+                    .forEach(id => document.getElementById(id).addEventListener('change', loadCameras));
+            }
+
+        function setupCameraColumnPicker() {
+                const picker = document.querySelector('.camera-column-picker');
+                const toggles = [...picker.querySelectorAll('[data-camera-column-toggle]')];
+                const storageKey = 'networkMonitorCameraColumns';
+                let savedColumns = null;
+                try {
+                    savedColumns = JSON.parse(localStorage.getItem(storageKey) || 'null');
+                } catch (error) {
+                    console.warn('Preferências de colunas CFTV inválidas; usando todas as colunas.', error);
+                }
+
+                if (Array.isArray(savedColumns)) {
+                    if (savedColumns.includes('name') && !savedColumns.includes('location')) {
+                        savedColumns = savedColumns.map(column => column === 'name' ? 'location' : column);
+                    }
+                    toggles.forEach(toggle => {
+                        toggle.checked = savedColumns.includes(toggle.dataset.cameraColumnToggle);
+                    });
+                    if (!toggles.some(toggle => toggle.checked)) {
+                        toggles.forEach(toggle => toggle.checked = true);
+                    }
+                }
+
+                const applyVisibility = () => {
+                    applyCameraColumnVisibility();
+                    try {
+                        localStorage.setItem(storageKey, JSON.stringify(toggles.filter(toggle => toggle.checked).map(toggle => toggle.dataset.cameraColumnToggle)));
+                    } catch (error) {
+                        console.warn('Não foi possível salvar as preferências de colunas CFTV.', error);
+                    }
+                };
+
+                toggles.forEach(toggle => toggle.addEventListener('change', applyVisibility));
+                window.addEventListener('resize', applyCameraColumnVisibility);
+                applyVisibility();
+            }
+
+        function applyCameraColumnVisibility() {
+                const toggles = [...document.querySelectorAll('.camera-column-picker [data-camera-column-toggle]')];
+                const checked = toggles.filter(toggle => toggle.checked);
+                if (!checked.length) return;
+                toggles.forEach(toggle => {
+                    toggle.disabled = toggle.checked && checked.length === 1;
+                    document.querySelectorAll(`[data-camera-column="${toggle.dataset.cameraColumnToggle}"]`)
+                        .forEach(cell => cell.hidden = !toggle.checked);
+                });
+                document.getElementById('camera-list').querySelectorAll('td.empty-state')
+                    .forEach(cell => cell.colSpan = checked.length);
+
+                const table = document.querySelector('.camera-table');
+                const widths = { location: 220, ip: 130, sector: 130, model: 130, manufacturer: 130, status: 100, response: 115, 'last-check': 165, 'last-failure': 175, observations: 220 };
+                const isMobile = window.matchMedia('(max-width: 680px)').matches;
+                const baseWidth = checked.reduce((total, toggle) => total + widths[toggle.dataset.cameraColumnToggle], 0);
+                const tableWidth = Math.max(table.parentElement.clientWidth, baseWidth);
+                const widthScale = tableWidth / baseWidth;
+                toggles.forEach(toggle => {
+                    document.querySelectorAll(`[data-camera-column="${toggle.dataset.cameraColumnToggle}"]`)
+                        .forEach(cell => cell.style.width = isMobile || !toggle.checked ? '' : `${Math.round(widths[toggle.dataset.cameraColumnToggle] * widthScale)}px`);
+                });
+                table.style.minWidth = isMobile
+                    ? '0'
+                    : `${tableWidth}px`;
+            }
+
+        async function loadCameras() {
+                try {
+                    const params = new URLSearchParams({
+                        name: document.getElementById('camera-filter-name').value,
+                        ip: document.getElementById('camera-filter-ip').value,
+                        sector: document.getElementById('camera-filter-sector').value,
+                        location: document.getElementById('camera-filter-location').value,
+                        manufacturer: document.getElementById('camera-filter-manufacturer').value,
+                        status: document.getElementById('camera-filter-status').value
+                    });
+                    const response = await fetch(`${API_URL}/cameras?${params}`);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const data = await response.json();
+                    updateCameraStats(data.stats || {}, 'camera-page');
+                    updateCameraFilterOptions(data.filters || {});
+                    renderCameraList(data.cameras || []);
+                    renderCameraHistory(data.history || []);
+                    const syncButton = document.getElementById('camera-sync-button');
+                    syncButton.disabled = !data.can_sync;
+                    syncButton.title = data.can_sync ? 'Ler a planilha sem executar macros' : 'Sincronização indisponível';
+                } catch (error) {
+                    console.error('Erro ao carregar câmeras:', error);
+                    document.getElementById('camera-list').innerHTML = `<tr><td class="empty-state" colspan="${visibleCameraColumnCount()}">Não foi possível carregar o inventário de câmeras.</td></tr>`;
+                }
+            }
+
+        function visibleCameraColumnCount() {
+                return document.querySelectorAll('.camera-column-picker [data-camera-column-toggle]:checked').length || 11;
+            }
+
+        function updateCameraFilterOptions(filters) {
+                const options = [
+                    ['camera-filter-sector', filters.sector || [], 'Todos os setores'],
+                    ['camera-filter-location', filters.location || [], 'Todas as localizações'],
+                    ['camera-filter-manufacturer', filters.manufacturer || [], 'Todos os fabricantes']
+                ];
+                options.forEach(([id, values, placeholder]) => {
+                    const select = document.getElementById(id);
+                    const selected = select.value;
+                    select.innerHTML = `<option value="">${placeholder}</option>` +
+                        values.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+                    select.value = selected;
+                });
+            }
+
+        function renderCameraList(cameras) {
+                const columns = ['location', 'ip', 'sector', 'model', 'manufacturer', 'status', 'response', 'last-check', 'last-failure', 'observations'];
+                const labels = ['LOCALIZAÇÃO', 'Endereço IP', 'Setor', 'Modelo', 'Fabricante', 'Status', 'Resposta ICMP', 'Última verificação', 'Última falha', 'Observações'];
+                const rows = cameras.map(camera => {
+                    const status = camera.enabled ? (camera.current_status || 'unknown') : 'unknown';
+                    const safeIpArgument = escapeHtml(JSON.stringify(camera.device_ip));
+                    const values = [
+                        `<button class="camera-detail-link" type="button" title="${escapeHtml(camera.location || 'Localização não informada')}" onclick="showDeviceDetails(${safeIpArgument})">${escapeHtml(camera.location || '—')}</button>`, camera.device_ip, camera.sector, camera.model,
+                        camera.manufacturer, `<span class="status-badge status-${escapeHtml(status)}">${escapeHtml(statusLabel(status))}</span>`,
+                        camera.response_time === null ? '—' : `${Number(camera.response_time).toFixed(2)} ms`,
+                        camera.last_check ? formatTimestamp(camera.last_check, Boolean(camera.last_check_is_utc)) : 'Nunca verificada',
+                        camera.last_failure ? formatTimestamp(camera.last_failure) : 'Nenhuma falha registrada',
+                        camera.observations
+                    ];
+                    return `<tr>${values.map((value, index) => `<td data-camera-column="${columns[index]}" data-label="${labels[index]}">${[0, 5, 6].includes(index) ? value : escapeHtml(value || '—')}</td>`).join('')}</tr>`;
+                }).join('');
+                document.getElementById('camera-list').innerHTML = rows || `<tr><td class="empty-state" colspan="${visibleCameraColumnCount()}">Nenhuma câmera encontrada com os filtros atuais.</td></tr>`;
+                applyCameraColumnVisibility();
+                document.getElementById('camera-list-count').textContent = `${cameras.length} câmera(s) exibida(s)`;
+            }
+
+        function renderCameraHistory(history) {
+                const container = document.getElementById('camera-sync-history');
+                if (!history.length) {
+                    container.innerHTML = '<p class="empty-state">Nenhuma sincronização registrada.</p>';
+                    return;
+                }
+                container.innerHTML = history.map(run => {
+                    const errors = Array.isArray(run.errors) ? run.errors.slice(0, 5) : [];
+                    const errorList = errors.length
+                        ? `<ul>${errors.map(error => `<li>${escapeHtml(error.sheet || '')}${error.row ? ` · linha ${escapeHtml(error.row)}` : ''}: ${escapeHtml(error.message || 'Falha de importação')}</li>`).join('')}</ul>`
+                        : '';
+                    return `<div class="camera-history-row">
+                        <div><strong>${escapeHtml(formatTimestamp(run.started_at, true))}</strong><span class="status-badge status-${run.status === 'success' ? 'online' : run.status === 'running' ? 'unknown' : 'error'}">${escapeHtml(run.status)}</span></div>
+                        <p>Incluídas: ${Number(run.imported_count || 0)} · Atualizadas: ${Number(run.updated_count || 0)} · Ignoradas: ${Number(run.ignored_count || 0)} · Removidas da fonte (preservadas): ${Number(run.removed_count || 0)} · Erros: ${Number(run.error_count || 0)}</p>
+                        ${run.sheets?.length ? `<p>Abas lidas: ${run.sheets.map(escapeHtml).join(', ')}</p>` : ''}${errorList}
+                    </div>`;
+                }).join('');
+            }
+
+        async function syncCameras() {
+                const button = document.getElementById('camera-sync-button');
+                const message = document.getElementById('camera-sync-message');
+                button.disabled = true;
+                message.textContent = 'Sincronizando a planilha…';
+                message.className = 'camera-sync-message is-loading';
+                try {
+                    const response = await fetch(`${API_URL}/cameras/sync`, { method: 'POST' });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+                    if (data.skipped) {
+                        message.textContent = 'A planilha não mudou desde a última sincronização; nenhum dado foi reimportado.';
+                        message.className = 'camera-sync-message is-success';
+                    } else {
+                        message.textContent = `${data.imported} câmera(s) incluída(s), ${data.updated} atualizada(s), ${data.ignored} ignorada(s), ${data.removed} removida(s) da fonte e preservada(s), ${data.error_count} erro(s).`;
+                        message.className = data.error_count ? 'camera-sync-message is-warning' : 'camera-sync-message is-success';
+                    }
+                    await loadCameras();
+                } catch (error) {
+                    message.textContent = error.message || 'Falha ao sincronizar a planilha.';
+                    message.className = 'camera-sync-message is-error';
+                    button.disabled = false;
+                }
+        }
+
+        function setupDeviceSelectionListeners(selectAllCheckboxId = 'select-all-checkbox') {
+            const selectAllCheckbox = document.getElementById(selectAllCheckboxId);
+            const deviceCheckboxes = document.querySelectorAll('.device-checkbox');
+            
+            // Select All
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', (e) => {
+                    deviceCheckboxes.forEach(cb => cb.checked = e.target.checked);
+                    updateHideButtonVisibility();
+                });
+            }
+            
+            // Individual checkboxes
+            deviceCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', () => {
+                    updateHideButtonVisibility();
+                    updateSelectAllCheckbox(selectAllCheckboxId);
+                });
+            });
+        }
+
+        function updateHideButtonVisibility() {
+            const selectedCount = document.querySelectorAll('.device-checkbox:checked').length;
+            
+            // Atualizar botão principal "Ocultar"
+            const hideBtn = document.getElementById('hide-selected-btn');
+            if (hideBtn) {
+                hideBtn.style.display = selectedCount > 0 ? 'inline-block' : 'none';
+                if (selectedCount > 0) {
+                    hideBtn.textContent = `🚫 Ocultar ${selectedCount} Selecionado(s)`;
+                }
+            }
+            
+            // Atualizar botões de categoria "Ocultar"
+            document.querySelectorAll('[id^="hide-selected-btn-category-"]').forEach(btn => {
+                btn.style.display = selectedCount > 0 ? 'inline-block' : 'none';
+                if (selectedCount > 0) {
+                    btn.textContent = `🚫 Ocultar ${selectedCount} Selecionado(s)`;
+                }
+            });
+            
+            // Atualizar botão "Reativar" da página de dispositivos ocultos
+            const reactivateBtn = document.getElementById('reactivate-selected-btn');
+            if (reactivateBtn) {
+                reactivateBtn.style.display = selectedCount > 0 ? 'inline-block' : 'none';
+                if (selectedCount > 0) {
+                    reactivateBtn.textContent = `✅ Reativar ${selectedCount} Selecionado(s)`;
+                }
+            }
+        }
+
+        function updateSelectAllCheckbox(checkboxId = 'select-all-checkbox') {
+            const selectAllCheckbox = document.getElementById(checkboxId);
+            const deviceCheckboxes = document.querySelectorAll('.device-checkbox');
+            const allChecked = document.querySelectorAll('.device-checkbox:checked').length === deviceCheckboxes.length;
+            if (selectAllCheckbox) {
+                selectAllCheckbox.checked = allChecked;
+            }
+        }
+
+        async function hideSelectedDevices() {
+            const selectedCheckboxes = document.querySelectorAll('.device-checkbox:checked');
+            const selectedIPs = Array.from(selectedCheckboxes).map(cb => cb.value);
+            
+            if (selectedIPs.length === 0) {
+                alert('Selecione pelo menos um dispositivo');
+                return;
+            }
+            
+            if (!confirm(`Tem certeza que deseja ocultar ${selectedIPs.length} dispositivo(s)?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/devices/batch-toggle`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        device_ips: selectedIPs,
+                        enabled: 0
+                    })
+                });
+                
+                const data = await response.json();
+                alert(`✅ ${data.updated} dispositivo(s) ocultado(s) com sucesso!`);
+                
+                // Recarregar página apropriada
+                if (currentView === 'all-devices') {
+                    await loadAllDevices();
+                } else if (currentView.startsWith('category-')) {
+                    const category = categories.find(c => 
+                        `category-${c.toLowerCase().replace(/\s+/g, '-')}` === currentView
+                    );
+                    if (category) await loadCategoryDevices(category);
+                }
+            } catch (error) {
+                console.error('Erro ao ocultar dispositivos:', error);
+                alert('Erro ao processar dispositivos');
+            }
+        }
+
+        async function loadCategoryDevices(category) {
+            try {
+                const response = await fetch(`${API_URL}/category/${encodeURIComponent(category)}`);
+                const data = await response.json();
+                
+                const safeCat = category.toLowerCase().replace(/\s+/g, '-');
+                
+                // Atualizar stats
+                const statsDiv = document.getElementById(`category-stats-${safeCat}`);
+                const onlineCount = data.devices.filter(device => device.current_status === 'online').length;
+                const offlineCount = data.devices.filter(device => device.current_status === 'offline').length;
+                const errorCount = data.devices.filter(device => device.current_status === 'error').length;
+                statsDiv.innerHTML = `
+                    <div class="category-summary">
+                        <span><strong>${data.total}</strong><small>Total</small></span>
+                        <span class="summary-online"><strong>${onlineCount}</strong><small>Online</small></span>
+                        <span class="summary-offline"><strong>${offlineCount}</strong><small>Offline</small></span>
+                        <span class="summary-error"><strong>${errorCount}</strong><small>Erros</small></span>
+                    </div>
+                `;
+
+                renderDevicesList(data.devices, `devices-${safeCat}`, `select-all-category-${safeCat}`);
+            } catch (error) {
+                console.error(`Erro ao carregar categoria ${category}:`, error);
+            }
+        }
+
+        function renderDevicesList(devices, containerId, selectAllCheckboxId = 'select-all-checkbox') {
+            const container = document.getElementById(containerId);
+            const html = devices.map(device => {
+                const ip = escapeHtml(device.device_ip);
+                const safeIpArgument = escapeHtml(JSON.stringify(device.device_ip));
+                const status = escapeHtml(device.current_status || 'unknown');
+                return `
+                <div class="device-row" data-status="${status}" data-category="${escapeHtml(device.category)}">
+                    <input type="checkbox" class="device-checkbox" value="${ip}" aria-label="Selecionar ${escapeHtml(device.device_name)}">
+                    <button class="device-identity device-cell-button" type="button" onclick="showDeviceDetails(${safeIpArgument})">
+                        <strong>${escapeHtml(device.device_name)}</strong><small>${ip}</small>
+                    </button>
+                    <span class="device-category">${escapeHtml(device.category)}</span>
+                    <button class="device-status-cell device-cell-button" type="button" onclick="showDeviceDetails(${safeIpArgument})">
+                        <span class="status-badge status-${status}">${statusLabel(status)}</span>
+                    </button>
+                    <button class="device-response device-cell-button" type="button" onclick="showDeviceDetails(${safeIpArgument})">
+                        <strong>${device.last_response_time !== null && device.last_response_time !== undefined ? Number(device.last_response_time).toFixed(2) + ' ms' : '—'}</strong>
+                        <small>${escapeHtml(device.last_check ? formatTimestamp(device.last_check, Boolean(device.last_check_is_utc)) : 'Nunca verificado')}</small>
+                    </button>
+                    <button class="btn btn-quiet btn-hide" type="button" onclick="toggleDeviceEnabled(${safeIpArgument}, event)">Ocultar</button>
+                </div>`;
+            }).join('');
+
+            container.innerHTML = html || '<p class="empty-state">Nenhum dispositivo encontrado.</p>';
+            if (containerId === 'devices-list') {
+                document.getElementById('device-count').textContent = devices.length;
+            }
+            applyDeviceFilters();
+            
+            // Reconfigurar listeners para os novos checkboxes
+            setupDeviceSelectionListeners(selectAllCheckboxId);
+        }
+
+        async function showDeviceDetails(ip) {
+            try {
+                const [deviceRes, historyRes] = await Promise.all([
+                    fetch(`${API_URL}/device/${ip}`),
+                    fetch(`${API_URL}/device/${ip}/history?hours=24`)
+                ]);
+
+                const device = await deviceRes.json();
+                const history = await historyRes.json();
+
+                const d = device.device;
+                const historyEntries = history.history.slice(0, 50).reverse();
+                const historyHtml = history.history.slice(0, 50).map(h => `
+                    <div class="history-item">
+                        <div class="font-semibold">${escapeHtml(formatTimestamp(h.checked_at, true))}</div>
+                        <div>Status: <span class="font-semibold">${h.status}</span></div>
+                        ${h.response_time ? `<div>Resposta: ${h.response_time.toFixed(2)}ms</div>` : ''}
+                    </div>
+                `).join('');
+                const historyChartHtml = historyEntries.length
+                    ? '<div class="history-chart-wrap"><canvas id="device-history-chart" aria-label="Histórico de latência e disponibilidade do dispositivo" role="img"></canvas></div>'
+                    : '<div class="history-empty">Sem registros de histórico nas últimas 24 horas.</div>';
+
+                document.getElementById('modal-title').textContent = `${d.device_name} (${d.device_ip})`;
+                document.getElementById('modal-body').innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <div class="text-sm text-gray-600">Status</div>
+                            <div class="text-lg font-semibold">
+                                <span class="status-badge status-${escapeHtml(d.current_status || 'unknown')}">
+                                    ${escapeHtml(statusLabel(d.current_status || 'unknown'))}
+                                </span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-gray-600">Informações do Dispositivo</div>
+                            <div class="text-sm mt-2">
+                                <div><strong>IP:</strong> ${escapeHtml(d.device_ip)}</div>
+                                <div><strong>IP usado no ping:</strong> ${escapeHtml(d.ping_ip || d.device_ip)}${d.ping_ip ? ' <span class="text-xs text-gray-500">(personalizado)</span>' : ' <span class="text-xs text-gray-500">(IP cadastrado)</span>'}</div>
+                                <div><strong>MAC:</strong> ${escapeHtml(d.mac_address || '-')}</div>
+                                <div><strong>Categoria:</strong> ${escapeHtml(d.category)}</div>
+                                <div><strong>Localização:</strong> ${escapeHtml(d.location || '-')}</div>
+                                <div><strong>Planta:</strong> ${escapeHtml(d.plant || '-')}</div>
+                                <div><strong>Serial:</strong> ${escapeHtml(d.serial || '-')}</div>
+                                <div><strong>Última verificação:</strong> ${escapeHtml(d.last_check ? formatTimestamp(d.last_check, Boolean(d.last_check_is_utc)) : 'Nunca')}</div>
+                            </div>
+                        </div>
+                        <div class="device-ping-editor">
+                            <label for="device-inventory-ip" class="config-label">Alterar IP cadastrado</label>
+                            <p class="muted-copy">Atualiza o IP do inventário e preserva o histórico e os vínculos deste dispositivo.</p>
+                            <div class="device-ping-controls">
+                                <input id="device-inventory-ip" class="config-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" value="${escapeHtml(d.device_ip)}" aria-describedby="device-inventory-ip-feedback">
+                                <button type="button" class="btn config-btn-primary" onclick="saveDeviceInventoryIp(${escapeHtml(JSON.stringify(d.device_ip))})">Salvar IP</button>
+                            </div>
+                            <div id="device-inventory-ip-feedback" class="settings-message" role="status" aria-live="polite" hidden></div>
+                        </div>
+                        <div class="device-ping-editor">
+                            <label for="device-ping-target" class="config-label">Alterar destino do ping</label>
+                            <p class="muted-copy">Use um IPv4/IPv6 autorizado. Isso não altera o IP de inventário nem o histórico do dispositivo.</p>
+                            <div class="device-ping-controls">
+                                <input id="device-ping-target" class="config-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" value="${escapeHtml(d.ping_ip || d.device_ip)}" aria-describedby="device-ping-feedback">
+                                <button type="button" class="btn config-btn-primary" onclick="saveDevicePingTarget(${escapeHtml(JSON.stringify(d.device_ip))})">Salvar destino</button>
+                                ${d.ping_ip ? `<button type="button" class="btn config-btn-secondary" onclick="resetDevicePingTarget(${escapeHtml(JSON.stringify(d.device_ip))})">Usar IP cadastrado</button>` : ''}
+                            </div>
+                            <div id="device-ping-feedback" class="settings-message" role="status" aria-live="polite" hidden></div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-gray-600 mb-2">Histórico (últimas 24h)</div>
+                            ${historyChartHtml}
+                            <div style="max-height: 300px; overflow-y: auto;">
+                                ${historyHtml}
+                            </div>
+                        </div>
+                        <button onclick="pingDevice(${escapeHtml(JSON.stringify(d.device_ip))})" class="btn">
+                            Fazer ping agora
+                        </button>
+                    </div>
+                `;
+
+                document.getElementById('device-modal').classList.add('active');
+                if (deviceHistoryChart) {
+                    deviceHistoryChart.destroy();
+                    deviceHistoryChart = null;
+                }
+                const chartCanvas = document.getElementById('device-history-chart');
+                if (window.Chart && chartCanvas && historyEntries.length > 0) {
+                    const styles = getComputedStyle(document.body);
+                    const textColor = styles.getPropertyValue('--text-muted').trim();
+                    const gridColor = styles.getPropertyValue('--border').trim();
+                    deviceHistoryChart = new Chart(chartCanvas, {
+                        type: 'line',
+                        data: {
+                            labels: historyEntries.map(entry => {
+                                const timestamp = parseTimestamp(entry.checked_at, true);
+                                return timestamp ? timestamp.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+                            }),
+                            datasets: [
+                                {
+                                    label: 'Latência (ms)',
+                                    data: historyEntries.map(entry => entry.response_time),
+                                    borderColor: '#3B82F6',
+                                    backgroundColor: 'rgba(59, 130, 246, .12)',
+                                    fill: true,
+                                    tension: .3,
+                                    spanGaps: true,
+                                    yAxisID: 'latency'
+                                },
+                                {
+                                    label: 'Disponibilidade',
+                                    data: historyEntries.map(entry => entry.status === 'online' ? 100 : 0),
+                                    borderColor: '#22C55E',
+                                    backgroundColor: 'rgba(34, 197, 94, .08)',
+                                    stepped: true,
+                                    pointRadius: 2,
+                                    yAxisID: 'availability'
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: { intersect: false, mode: 'index' },
+                            plugins: {
+                                legend: { labels: { color: textColor, usePointStyle: true, boxWidth: 7, boxHeight: 7 } }
+                            },
+                            scales: {
+                                x: { ticks: { color: textColor, maxTicksLimit: 6 }, grid: { color: gridColor } },
+                                latency: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } },
+                                availability: { position: 'right', min: 0, max: 100, ticks: { color: textColor, stepSize: 50, callback: value => value ? 'Online' : 'Offline' }, grid: { display: false } }
+                            }
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Erro ao carregar detalhes:', error);
+            }
+        }
+
+        async function pingDevice(ip) {
+            try {
+                const response = await fetch(`${API_URL}/device/${encodeURIComponent(ip)}/ping`, { method: 'POST' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+                await showDeviceDetails(ip);
+            } catch (error) {
+                console.error('Erro ao fazer ping:', error);
+                const feedback = document.getElementById('device-ping-feedback');
+                if (feedback) {
+                    feedback.hidden = false;
+                    feedback.dataset.state = 'error';
+                    feedback.textContent = `Não foi possível fazer o ping: ${error.message}`;
+                }
+            }
+        }
+
+        async function saveDevicePingTarget(ip) {
+            const input = document.getElementById('device-ping-target');
+            const feedback = document.getElementById('device-ping-feedback');
+            const target = input.value.trim();
+            if (!target) {
+                feedback.hidden = false;
+                feedback.dataset.state = 'error';
+                feedback.textContent = 'Informe um endereço IP. Para voltar ao IP cadastrado, use o botão correspondente.';
+                input.focus();
+                return;
+            }
+            await updateDevicePingTarget(ip, target);
+        }
+
+        async function resetDevicePingTarget(ip) {
+            await updateDevicePingTarget(ip, null);
+        }
+
+        async function updateDevicePingTarget(ip, pingIp) {
+            const feedback = document.getElementById('device-ping-feedback');
+            try {
+                const response = await fetch(`${API_URL}/device/${encodeURIComponent(ip)}/ping-target`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ping_ip: pingIp })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+                await showDeviceDetails(ip);
+                const updatedFeedback = document.getElementById('device-ping-feedback');
+                updatedFeedback.hidden = false;
+                updatedFeedback.dataset.state = 'success';
+                updatedFeedback.textContent = pingIp
+                    ? `Destino do ping atualizado para ${result.effective_ping_ip}.`
+                    : `O ping voltou a usar o IP cadastrado (${result.effective_ping_ip}).`;
+            } catch (error) {
+                console.error('Erro ao atualizar destino do ping:', error);
+                if (feedback) {
+                    feedback.hidden = false;
+                    feedback.dataset.state = 'error';
+                    feedback.textContent = `Não foi possível atualizar o destino: ${error.message}`;
+                }
+            }
+        }
+
+        async function saveDeviceInventoryIp(currentIp) {
+            const input = document.getElementById('device-inventory-ip');
+            const feedback = document.getElementById('device-inventory-ip-feedback');
+            const newIp = input.value.trim();
+            if (!newIp) {
+                feedback.hidden = false;
+                feedback.dataset.state = 'error';
+                feedback.textContent = 'Informe o novo IP cadastrado.';
+                input.focus();
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/device/${encodeURIComponent(currentIp)}/ip`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ device_ip: newIp })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+
+                await refreshAll();
+                if (currentView === 'cameras') await loadCameras();
+                if (currentView === 'incidents') await loadIncidents();
+                await showDeviceDetails(result.device.device_ip);
+                const updatedFeedback = document.getElementById('device-inventory-ip-feedback');
+                updatedFeedback.hidden = false;
+                updatedFeedback.dataset.state = 'success';
+                updatedFeedback.textContent = `IP cadastrado atualizado para ${result.device.device_ip}.`;
+            } catch (error) {
+                console.error('Erro ao atualizar IP cadastrado:', error);
+                feedback.hidden = false;
+                feedback.dataset.state = 'error';
+                feedback.textContent = `Não foi possível atualizar o IP: ${error.message}`;
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('device-modal').classList.remove('active');
+        }
+
+        function setupAutoRefresh(intervalMs) {
+            const requestedInterval = Number(intervalMs);
+            if (Number.isFinite(requestedInterval) && requestedInterval >= 5000 && requestedInterval <= 300000) {
+                refreshIntervalMs = requestedInterval;
+            }
+            if (refreshTimer !== null) clearTimeout(refreshTimer);
+            refreshTimer = setTimeout(async function refreshDashboard() {
+                refreshTimer = null;
+                if (!refreshInProgress) {
+                    refreshInProgress = true;
+                    try {
+                        await refreshAll();
+                        if (currentView === 'cameras') await loadCameras();
+                        if (currentView === 'incidents') await loadIncidents();
+                    } finally {
+                        refreshInProgress = false;
+                    }
+                }
+                setupAutoRefresh();
+            }, refreshIntervalMs);
+        }
+
+        function setupSearch() {
+            const input = document.getElementById('search-input');
+            if (input) {
+                input.addEventListener('input', applyDeviceFilters);
+            }
+            document.getElementById('global-device-search').addEventListener('keydown', event => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                switchView('all-devices');
+                document.getElementById('status-filter').value = '';
+                document.getElementById('category-filter').value = '';
+                const searchInput = document.getElementById('search-input');
+                searchInput.value = event.currentTarget.value.trim();
+                applyDeviceFilters();
+            });
+            document.getElementById('status-filter')?.addEventListener('change', applyDeviceFilters);
+            document.getElementById('category-filter')?.addEventListener('change', applyDeviceFilters);
+        }
+
+        function setupSidebar() {
+            document.getElementById('sidebar-toggle').addEventListener('click', () => {
+                document.body.classList.toggle('sidebar-collapsed');
+            });
+            document.getElementById('desktop-menu-toggle').addEventListener('click', () => {
+                document.body.classList.toggle('sidebar-collapsed');
+            });
+            document.getElementById('mobile-menu-toggle').addEventListener('click', () => {
+                document.body.classList.toggle('sidebar-open');
+            });
+        }
+
+        function setupCsvImport() {
+            const input = document.getElementById('csv-file-input');
+            const dropzone = document.getElementById('csv-dropzone');
+            document.getElementById('csv-select-button').addEventListener('click', () => input.click());
+            dropzone.addEventListener('click', event => {
+                if (event.target !== document.getElementById('csv-select-button')) input.click();
+            });
+            dropzone.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    input.click();
+                }
+            });
+            input.addEventListener('change', () => {
+                if (input.files?.[0]) importCsvFile(input.files[0]);
+            });
+            for (const eventName of ['dragenter', 'dragover']) {
+                dropzone.addEventListener(eventName, event => {
+                    event.preventDefault();
+                    dropzone.classList.add('drag-active');
+                });
+            }
+            for (const eventName of ['dragleave', 'drop']) {
+                dropzone.addEventListener(eventName, event => {
+                    event.preventDefault();
+                    dropzone.classList.remove('drag-active');
+                });
+            }
+            dropzone.addEventListener('drop', event => {
+                const file = event.dataTransfer?.files?.[0];
+                if (file) importCsvFile(file);
+            });
+        }
+
+        async function importCsvFile(file) {
+            const status = document.getElementById('csv-import-status');
+            const dropzone = document.getElementById('csv-dropzone');
+            status.hidden = false;
+            status.className = 'csv-import-status is-loading';
+            status.textContent = `Enviando ${file.name} para verificar e importar...`;
+            dropzone.classList.add('is-uploading');
+            const formData = new FormData();
+            formData.append('devices_csv', file);
+
+            try {
+                const response = await fetch(`${API_URL}/devices/import-csv`, { method: 'POST', body: formData });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || `Falha HTTP ${response.status}`);
+
+                status.className = 'csv-import-status is-success';
+                status.replaceChildren();
+                const summary = document.createElement('strong');
+                summary.textContent = result.message;
+                status.append(summary);
+                const details = [...(result.duplicate_rows || []).map(row => `Linha ${row.line}: ${row.device_ip} — ${row.reason}`),
+                    ...(result.errors || []).map(row => `Linha ${row.line}: ${row.reason}`)];
+                if (details.length) {
+                    const list = document.createElement('ul');
+                    details.forEach(detail => {
+                        const item = document.createElement('li');
+                        item.textContent = detail;
+                        list.append(item);
+                    });
+                    status.append(list);
+                }
+                await loadAllDevices();
+                await loadDashboard();
+            } catch (error) {
+                status.className = 'csv-import-status is-error';
+                status.textContent = `Não foi possível importar o arquivo: ${error.message}`;
+            } finally {
+                dropzone.classList.remove('is-uploading');
+                document.getElementById('csv-file-input').value = '';
+            }
+        }
+
+        function applyDeviceFilters() {
+            const term = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+            const status = document.getElementById('status-filter')?.value || '';
+            const category = document.getElementById('category-filter')?.value || '';
+            document.querySelectorAll('#devices-list .device-row[data-status]').forEach(row => {
+                const matchesText = row.textContent.toLowerCase().includes(term);
+                const matchesStatus = !status || row.dataset.status === status;
+                const matchesCategory = !category || row.dataset.category === category;
+                row.style.display = matchesText && matchesStatus && matchesCategory ? 'grid' : 'none';
+            });
+        }
+
+        function refreshDevices() {
+            loadAllDevices();
+        }
+
+        function refreshCategory(category) {
+            loadCategoryDevices(category);
+        }
+
+        async function refreshAll() {
+            if (currentView === 'dashboard') {
+                await loadDashboard();
+            } else if (currentView === 'all-devices') {
+                await loadAllDevices();
+            } else if (currentView === 'hidden-devices') {
+                await loadHiddenDevices();
+            } else if (currentView.startsWith('category-')) {
+                const category = categories.find(c => 
+                    `category-${c.toLowerCase().replace(/\s+/g, '-')}` === currentView
+                );
+                if (category) await loadCategoryDevices(category);
+            }
+        }
+
+        async function toggleDeviceEnabled(ip, event) {
+            event.stopPropagation();
+            try {
+                const response = await fetch(`${API_URL}/device/${ip}/toggle-enabled`, { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.enabled === 0) {
+                    alert(`✅ Dispositivo ocultado da varredura!`);
+                } else {
+                    alert(`✅ Dispositivo ativado novamente!`);
+                }
+                
+                // Recarregar dados
+                if (currentView === 'all-devices') {
+                    await loadAllDevices();
+                } else if (currentView === 'hidden-devices') {
+                    await loadHiddenDevices();
+                } else {
+                    await refreshAll();
+                }
+            } catch (error) {
+                console.error('Erro ao alternar dispositivo:', error);
+                alert('Erro ao processar dispositivo');
+            }
+        }
+
+        async function loadHiddenDevices() {
+            try {
+                const response = await fetch(`${API_URL}/devices/disabled`);
+                const data = await response.json();
+                renderHiddenDevicesList(data.devices, 'hidden-devices-list');
+            } catch (error) {
+                console.error('Erro ao carregar dispositivos ocultos:', error);
+            }
+        }
+
+        function renderHiddenDevicesList(devices, containerId) {
+            const container = document.getElementById(containerId);
+            if (!devices || devices.length === 0) {
+                container.innerHTML = '<p class="empty-state">Nenhum dispositivo oculto.</p>';
+                return;
+            }
+
+            const html = devices.map(device => `
+                <div class="device-row hidden-device-row">
+                    <input type="checkbox" class="device-checkbox" value="${escapeHtml(device.device_ip)}" aria-label="Selecionar ${escapeHtml(device.device_name)}">
+                    <div class="device-identity"><strong>${escapeHtml(device.device_name)}</strong><small>${escapeHtml(device.device_ip)}</small></div>
+                    <span class="device-category">${escapeHtml(device.category)}</span>
+                    <span class="status-badge status-${escapeHtml(device.current_status || 'unknown')}">${escapeHtml(statusLabel(device.current_status || 'unknown'))}</span>
+                    <span class="device-response"><strong>${device.last_response_time ? Number(device.last_response_time).toFixed(2) + ' ms' : '—'}</strong></span>
+                    <button class="btn btn-quiet btn-reactivate" type="button" onclick="toggleDeviceEnabled(${escapeHtml(JSON.stringify(device.device_ip))}, event)">Reativar</button>
+                </div>
+            `).join('');
+
+            container.innerHTML = html;
+            setupDeviceSelectionListeners('select-all-hidden-checkbox');
+        }
+
+        async function reactivateSelectedDevices() {
+            const selectedCheckboxes = document.querySelectorAll('.device-checkbox:checked');
+            const selectedIPs = Array.from(selectedCheckboxes).map(cb => cb.value);
+            
+            if (selectedIPs.length === 0) {
+                alert('Selecione pelo menos um dispositivo');
+                return;
+            }
+            
+            if (!confirm(`Tem certeza que deseja reativar ${selectedIPs.length} dispositivo(s)?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/devices/batch-toggle`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        device_ips: selectedIPs,
+                        enabled: 1
+                    })
+                });
+                
+                const data = await response.json();
+                alert(`✅ ${data.updated} dispositivo(s) reativado(s) com sucesso!`);
+                
+                // Recarregar
+                await loadHiddenDevices();
+            } catch (error) {
+                console.error('Erro ao reativar dispositivos:', error);
+                alert('Erro ao processar dispositivos');
+            }
+        }
+
+        function refreshHiddenDevices() {
+            loadHiddenDevices();
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('device-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'device-modal') {
+                closeModal();
+            }
+        });
+
+        // Email Modal Functions
+        function openEmailModal() {
+            document.getElementById('email-modal').classList.add('active');
+            loadSchedulerStatus();
+            loadMonitorSettings();
+        }
+
+        function closeEmailModal() {
+            document.getElementById('email-modal').classList.remove('active');
+        }
+
+        async function loadSchedulerStatus() {
+            try {
+                const response = await fetch(`${API_URL}/scheduler/status`);
+                const data = await response.json();
+
+                // Update scheduler status
+                const statusDiv = document.getElementById('scheduler-status');
+                if (data.running) {
+                    statusDiv.innerHTML = '<span class="scheduler-pill is-running">Ativo</span>';
+                } else {
+                    statusDiv.innerHTML = '<span class="scheduler-pill is-stopped">Inativo</span>';
+                }
+
+                function setMonitorSettingsStatus(message, state) {
+                    const status = document.getElementById('monitor-settings-status');
+                    status.hidden = !message;
+                    status.textContent = message;
+                    status.dataset.state = state || '';
+                }
+
+                async function loadMonitorSettings() {
+                    try {
+                        const response = await fetch(`${API_URL}/monitor/settings`);
+                        const data = await response.json();
+                        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+                        const settings = data.settings || {};
+                        const fields = {
+                            'monitor-packets': 'packets_per_probe',
+                            'monitor-attempts': 'attempts',
+                            'monitor-retry-interval': 'retry_interval_ms',
+                            'monitor-failure-threshold': 'failure_threshold',
+                            'monitor-recovery-threshold': 'recovery_threshold',
+                            'monitor-instability-threshold': 'instability_threshold',
+                            'monitor-packet-loss-threshold': 'packet_loss_threshold',
+                            'monitor-latency-threshold': 'latency_warning_ms',
+                            'monitor-concurrency': 'max_concurrent'
+                        };
+                        Object.entries(fields).forEach(([id, key]) => {
+                            document.getElementById(id).value = settings[key] ?? '';
+                        });
+                        setMonitorSettingsStatus('', '');
+                    } catch (error) {
+                        setMonitorSettingsStatus(`Não foi possível carregar os limites: ${error.message}`, 'error');
+                    }
+                }
+
+                async function saveMonitorSettings() {
+                    const button = document.getElementById('monitor-settings-save');
+                    const fields = {
+                        packets_per_probe: 'monitor-packets',
+                        attempts: 'monitor-attempts',
+                        retry_interval_ms: 'monitor-retry-interval',
+                        failure_threshold: 'monitor-failure-threshold',
+                        recovery_threshold: 'monitor-recovery-threshold',
+                        instability_threshold: 'monitor-instability-threshold',
+                        packet_loss_threshold: 'monitor-packet-loss-threshold',
+                        latency_warning_ms: 'monitor-latency-threshold',
+                        max_concurrent: 'monitor-concurrency'
+                    };
+                    const settings = {};
+                    for (const [key, id] of Object.entries(fields)) {
+                        const input = document.getElementById(id);
+                        if (!input.reportValidity()) return;
+                        settings[key] = input.valueAsNumber;
+                    }
+
+                    button.disabled = true;
+                    setMonitorSettingsStatus('Salvando configurações de monitoramento…', 'loading');
+                    try {
+                        const response = await fetch(`${API_URL}/monitor/settings`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ settings })
+                        });
+                        const data = await response.json();
+                        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+                        setMonitorSettingsStatus('Limites salvos. Serão aplicados nos próximos pings.', 'success');
+                        await loadMonitorSettings();
+                        setMonitorSettingsStatus('Limites salvos. Serão aplicados nos próximos pings.', 'success');
+                    } catch (error) {
+                        setMonitorSettingsStatus(`Não foi possível salvar os limites: ${error.message}`, 'error');
+                    } finally {
+                        button.disabled = false;
+                    }
+                }
+
+                // Update next run time
+                const dailyReportJob = data.jobs.find(j => j.id === 'daily_report');
+                if (dailyReportJob) {
+                    document.getElementById('next-run-time').textContent = dailyReportJob.next_run_time;
+                }
+
+                // Update jobs list
+                const jobsList = document.getElementById('jobs-list');
+                const jobsHtml = data.jobs.map(job => `
+                    <div class="job-card">
+                        <strong>${escapeHtml(job.name)}</strong>
+                        <span>ID: ${escapeHtml(job.id)}</span>
+                        <span>Próx.: ${escapeHtml(job.next_run_time)}</span>
+                    </div>
+                `).join('');
+                jobsList.innerHTML = jobsHtml;
+
+            } catch (error) {
+                console.error('Erro ao carregar status do scheduler:', error);
+                document.getElementById('scheduler-status').innerHTML = '<span class="scheduler-pill is-error">Erro</span>';
+            }
+        }
+
+        async function testSMTPConnection() {
+            const btn = document.getElementById('test-smtp-btn');
+            const statusDiv = document.getElementById('smtp-status');
+            
+            btn.disabled = true;
+            btn.textContent = '🔄 Testando...';
+            statusDiv.style.display = 'block';
+            statusDiv.textContent = '⏳ Aguarde...';
+
+            try {
+                const response = await fetch(`${API_URL}/email/test`, { method: 'POST' });
+                const data = await response.json();
+
+                if (data.success) {
+                    statusDiv.style.background = '#D1F4D1';
+                    statusDiv.style.color = '#1B4620';
+                    statusDiv.textContent = `✅ Conexão estabelecida com sucesso!`;
+                } else {
+                    statusDiv.style.background = '#FFD1D1';
+                    statusDiv.style.color = '#6B1F1F';
+                    statusDiv.textContent = `❌ Erro: ${data.message}`;
+                }
+            } catch (error) {
+                statusDiv.style.background = '#FFD1D1';
+                statusDiv.style.color = '#6B1F1F';
+                statusDiv.textContent = `❌ Erro ao testar: ${error.message}`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔗 Testar Conexão SMTP';
+            }
+        }
+
+        async function sendReportNow() {
+            const btn = document.getElementById('send-report-btn');
+            const statusDiv = document.getElementById('send-report-status');
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ Enviando...';
+            statusDiv.style.display = 'block';
+            statusDiv.textContent = '⏳ Aguarde...';
+
+            try {
+                const response = await fetch(`${API_URL}/email/send-report`, { method: 'POST' });
+                const data = await response.json();
+
+                if (response.ok) {
+                    statusDiv.style.background = '#D1F4D1';
+                    statusDiv.style.color = '#1B4620';
+                    statusDiv.textContent = `✅ ${data.message || 'Relatório enviado com sucesso.'}`;
+                } else {
+                    statusDiv.style.background = '#FFD1D1';
+                    statusDiv.style.color = '#6B1F1F';
+                    statusDiv.textContent = `❌ Erro: ${data.error || data.message}`;
+                }
+            } catch (error) {
+                statusDiv.style.background = '#FFD1D1';
+                statusDiv.style.color = '#6B1F1F';
+                statusDiv.textContent = `❌ Erro ao enviar: ${error.message}`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📊 Enviar Relatório Agora';
+            }
+        }
+
+        // Fechar modal de email ao clicar fora
+        document.getElementById('email-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'email-modal') {
+                closeEmailModal();
+            }
+        });
+
+        // ============ Email Configuration CRUD ============
+
+        let currentEmailConfig = null;
+        let editModeActive = false;
+
+        async function loadEmailConfig() {
+            try {
+                const response = await fetch(`${API_URL}/email/config`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentEmailConfig = data.config;
+                    displayEmailConfig(data.config);
+                }
+            } catch (error) {
+                console.error('Erro ao carregar configuração:', error);
+            }
+        }
+
+        function displayEmailConfig(config) {
+            // Exibir valores
+            document.getElementById('smtp-server-view').textContent = config.smtp_server || '-';
+            document.getElementById('smtp-port-view').textContent = config.smtp_port || '-';
+            document.getElementById('smtp-protocol-view').textContent = config.smtp_protocol || '-';
+            document.getElementById('smtp-username-view').textContent = config.smtp_username || '-';
+            document.getElementById('email-from-view').textContent = config.email_from || '-';
+            document.getElementById('email-from-name-view').textContent = config.email_from_name || '-';
+            document.getElementById('email-to-view').textContent = config.email_to || '-';
+            document.getElementById('smtp-password-view').textContent = config.password_configured ? '•••••••• (configurada)' : 'Não configurada';
+            const schedule = `${String(config.schedule_hour ?? 8).padStart(2, '0')}:${String(config.schedule_minute ?? 0).padStart(2, '0')}`;
+            document.getElementById('email-schedule-view').textContent = `Diariamente às ${schedule}`;
+            document.getElementById('email-schedule-input-view').textContent = schedule;
+            document.getElementById('email-enabled-view').textContent = config.enabled ? 'Ativo' : 'Inativo';
+            
+            // Carregar valores nos inputs
+            document.getElementById('smtp-server-input').value = config.smtp_server || '';
+            document.getElementById('smtp-port-input').value = config.smtp_port || '';
+            document.getElementById('smtp-protocol-input').value = config.smtp_protocol || '';
+            document.getElementById('smtp-username-input').value = config.smtp_username || '';
+            document.getElementById('smtp-password-input').value = config.smtp_password || '';
+            document.getElementById('email-from-input').value = config.email_from || '';
+            document.getElementById('email-from-name-input').value = config.email_from_name || '';
+            document.getElementById('email-to-input').value = config.email_to || '';
+            document.getElementById('schedule-hour-input').value = config.schedule_hour ?? 8;
+            document.getElementById('schedule-minute-input').value = config.schedule_minute ?? 0;
+            document.getElementById('email-enabled-input').checked = Boolean(config.enabled);
+        }
+
+        function toggleEditMode() {
+            editModeActive = !editModeActive;
+            
+            const viewElements = document.querySelectorAll('[id$="-view"]');
+            const inputElements = document.querySelectorAll('[id$="-input"]');
+            const editBtn = document.getElementById('edit-toggle-btn');
+            const editButtons = document.getElementById('edit-buttons');
+            const indicator = document.getElementById('edit-indicator');
+            
+            if (editModeActive) {
+                // Ativar modo de edição
+                viewElements.forEach(el => el.style.display = 'none');
+                inputElements.forEach(el => el.style.display = 'block');
+                editBtn.textContent = '👁️ Visualizar';
+                editBtn.classList.remove('config-btn-primary');
+                editBtn.classList.add('config-btn-secondary');
+                editButtons.style.display = 'flex';
+                indicator.style.display = 'block';
+            } else {
+                // Desativar modo de edição
+                viewElements.forEach(el => el.style.display = 'block');
+                inputElements.forEach(el => el.style.display = 'none');
+                editBtn.textContent = '✏️ Editar';
+                editBtn.classList.remove('config-btn-secondary');
+                editBtn.classList.add('config-btn-primary');
+                editButtons.style.display = 'none';
+                indicator.style.display = 'none';
+            }
+        }
+
+        function cancelEditMode() {
+            if (editModeActive) {
+                // Restaurar valores anteriores
+                displayEmailConfig(currentEmailConfig);
+                toggleEditMode();
+            }
+        }
+
+        async function saveEmailConfig() {
+            const config = {
+                smtp_server: document.getElementById('smtp-server-input').value,
+                smtp_port: parseInt(document.getElementById('smtp-port-input').value) || 587,
+                smtp_protocol: document.getElementById('smtp-protocol-input').value,
+                smtp_username: document.getElementById('smtp-username-input').value,
+                smtp_password: document.getElementById('smtp-password-input').value,
+                email_from: document.getElementById('email-from-input').value,
+                email_from_name: document.getElementById('email-from-name-input').value,
+                email_to: document.getElementById('email-to-input').value,
+                schedule_hour: parseInt(document.getElementById('schedule-hour-input').value, 10),
+                schedule_minute: parseInt(document.getElementById('schedule-minute-input').value, 10),
+                enabled: document.getElementById('email-enabled-input').checked
+            };
+
+            const btn = document.querySelector('[onclick="saveEmailConfig()"]');
+            btn.disabled = true;
+            btn.textContent = '⏳ Salvando...';
+
+            try {
+                const response = await fetch(`${API_URL}/email/config`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentEmailConfig = data.config;
+                    displayEmailConfig(data.config);
+                    toggleEditMode();
+                    alert('✅ Configurações salvas com sucesso!');
+                    
+                    // Recarregar status do scheduler
+                    loadSchedulerStatus();
+                } else {
+                    alert(`❌ Erro ao salvar: ${data.errors ? data.errors.join(', ') : data.error}`);
+                }
+            } catch (error) {
+                console.error('Erro ao salvar configuração:', error);
+                alert(`❌ Erro: ${error.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '💾 Salvar Configurações';
+            }
+        }
+
+        async function confirmResetConfig() {
+            if (confirm('⚠️ Tem certeza que deseja resetar todas as configurações para o padrão?')) {
+                const btn = document.querySelector('[onclick="confirmResetConfig()"]');
+                btn.disabled = true;
+                btn.textContent = '⏳ Resetando...';
+
+                try {
+                    const response = await fetch(`${API_URL}/email/config/reset`, {
+                        method: 'POST'
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        currentEmailConfig = data.config;
+                        displayEmailConfig(data.config);
+                        toggleEditMode();
+                        alert('✅ Configurações resetadas para o padrão!');
+                        loadSchedulerStatus();
+                    } else {
+                        alert(`❌ Erro: ${data.error}`);
+                    }
+                } catch (error) {
+                    console.error('Erro ao resetar configuração:', error);
+                    alert(`❌ Erro: ${error.message}`);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = '🔄 Resetar Padrão';
+                }
+            }
+        }
+
+        // Interceptar openEmailModal para carregar configuração
+        const originalOpenEmailModal = openEmailModal;
+        openEmailModal = function() {
+            originalOpenEmailModal();
+            loadEmailConfig();
+        };
+    </script>
+</body>
+</html>
